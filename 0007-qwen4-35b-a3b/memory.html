@@ -1,0 +1,1011 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>Memory</title><style>
+:root{
+  --bg:#191D24; --fg:#F8FFFF; --border:#2F343A;
+  --pass:#51CD37; --fail:#FF5005; --line:#5566FC;
+  --radius:1rem; --rowmax:8rem;
+  --font:20px/1.5 -apple-system,Segoe UI,Roboto,sans-serif; --card:#232935; --muted:rgba(248,255,255,.6);
+}
+*{box-sizing:border-box}
+body{font:var(--font);margin:0;padding:32px 40px 64px;color:var(--fg);background:var(--bg)}
+header{display:flex;align-items:center;gap:24px;padding-bottom:18px;border-bottom:2px solid var(--card)}
+header h1{font-size:26px;margin:0}
+header .desc{margin:4px 0 0;font-size:13px;color:var(--fg);opacity:.85}
+header .meta{margin:2px 0 0;font-size:12px;color:var(--muted)}
+header .grow{flex:1}
+.logo{border:2px solid var(--border);border-radius:10px;padding:8px 18px;font-weight:700;letter-spacing:2px;color:var(--muted)}
+.row{display:flex;gap:20px;flex-wrap:nowrap;margin:22px 0}
+.item{flex:1 1 0;min-width:0;background:var(--card);border:2px solid var(--border);border-radius:var(--radius);padding:18px 20px}
+.item.model span{font-size:17px;overflow-wrap:anywhere}
+@media (max-width:900px){.row{flex-wrap:wrap}}
+.item b{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-bottom:6px}
+.item span{font-size:26px;font-weight:700}
+.panel{background:var(--card);border:2px solid var(--border);border-radius:10px;padding:20px 24px;margin:2rem 0}
+.panel h2{font-size:16px;font-weight:600;margin:0 0 14px}
+.panel h3{font-size:13px;font-weight:400;color:var(--muted);margin:-8px 0 14px}
+h3{font-size:14px;font-weight:600;color:var(--muted);margin:24px 0 6px}
+.chart{width:100%;height:auto;display:block}
+.chart + table{margin-top:4rem}
+.note{font-size:.8rem;line-height:1.6;color:var(--muted);margin:1.25rem 0 0}
+.note b{color:var(--fg);font-weight:600}
+.axis{font-size:11px;fill:var(--fg);opacity:.6}
+.pt{cursor:pointer} .pt .tip{opacity:0;font-size:12px;font-weight:600;fill:var(--fg);
+  paint-order:stroke;stroke:var(--card);stroke-width:4;stroke-linejoin:round;pointer-events:none;
+  transition:opacity .12s ease}
+.pt:hover .tip{opacity:1}
+.pt:hover circle:first-child{r:6}
+.axis-title{font-size:12px;fill:var(--fg);opacity:.7}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--border);padding:8px 10px;text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+td.resp{text-align:left;max-width:440px;max-height:var(--rowmax);overflow-y:auto;white-space:pre-wrap;color:var(--muted)}
+.panel > table.bleed{margin:0 -24px;width:calc(100% + 48px)}
+.panel > table.bleed th:first-child,.panel > table.bleed td:first-child{padding-left:24px}
+.panel > table.bleed th:last-child,.panel > table.bleed td:last-child{padding-right:24px}
+tbody tr.alt td{background:var(--bg)}
+.pass{color:var(--pass);font-weight:600} .fail{color:var(--fail);font-weight:600}
+a{color:var(--line);text-decoration:none} a:hover{text-decoration:underline}
+.banner{border-left:4px solid #FF9C41;background:rgba(255,156,65,.08);padding:10px 14px;border-radius:8px;margin:16px 0}
+</style></head><body>
+<header><div><h1>Memory</h1><p class="desc">llama-cpp-rdna-boosts • 1.1.0-dev (v18-81a22ceb7-r424)</p></div><div class="grow"></div><div class="logo" style="display:flex;flex-direction:column;align-items:center;gap:0.5rem;border:none"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZAAAADaCAYAAACICxRyAAAACXBIWXMAAAYbAAAGGwFNH2buAAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAAIABJREFUeJztnXd8HOW193/nmd1VXUm2scG4QggECDcB0kgvb3pIct83cG9y00iBFxKCLck2NcKh2io2LSFw35CQxgtJbpKXXFKBhN4JvZgi2aYZXLSrsm3O+8fszDwzu9KupNl9dmef7+cjr3bKM0cjeX57znmec4iZodFoNJpgaN0+sTRqmu9hk99IwP4M7iKiCIM6ADYAdAEgAPOKnG4A6ChxiUkAE4WbaTfgPtAZ2E0AAxglIMeMJBEyDBoDOA3iUYJ4AWbuqSwi94+taH1xpj8raQHRaDSauUEAtQ8n/ycIxxPwIVhCUG88QsBviHM/3r2i87lyTtAC0qAseRGte3JjB1CODxCEJQxuneVQAhCdgRpXEi72ya18Uukm7Nq1EBPJLk6lW5HNNlM228S5bAy5XAyTk2Q++MAoHv0nkMl2sZltBgmGMLKIRMbJiL7C0diTLGI3TLZNXsdXXz0W0A+mqUM6ticO5BxdSsCHVdsSECYBvxZmdu2ulV3PT3egFpAGgLagKR5NHEEk3mYyv50Ibwewv2q7ag1+dgv4//0WuOc2cCoNIgMgAhMBJAAhrFciQFjb2IjkuLXtSWptu3ripScH+aabsqp/Dk316BhOfA1ElwOIqralAkwQYWB0Wfv3GCj6d60FJKR0De/ZjynyaRP8cQLeB6BZtU21Cj/+KMxf/hR4+MG8SBAgDBAILMh5D1tIiAAh8sJC7vZobJzbOn852Tx+ivZKwg0B1DGS7GOgT7UtVeAfZo6OTe7X9rJ/hxaQEBF/KblQpPF5JnwejLfDStRppoBfeRl81RXgO28BWFhehSCADBAR2BYLw9omiwV7xET6ngiINo1xW/zCiV9+/1zVP6OmMnRuTX6PGWeptqNaMGGEsvyR0f3iT8rbtYCEgK6R8SNNmMcD+BKAFtX21DzM4D/9AXzVD8CT6fzDv5iATBO6kj2PvEcCWPuZCEQCaGl7aKK17Wj+yeYR1T+yJjjiI8ljCbgGDfcBjZ4zczhK9kS0gNQpBFDH8OgnmIzvAvw21fbUDaOj4IHzwQ/ek89vSOKR/55sgZAERRYLlsTCIyLOeQKUFxg2ImPcNu+YyZ9tukH1j66ZO+3Pjb1JGHwnGjYkzPfEo/H3b1+McQAQqs3RzJyurWMfiY8k72ES12vxmAHPPg1edTz4gXsA5D0MSKEnch/87pfheW+d48t9+M4h6RhibhPje37f+sXVq9T+8Jq5QoAQBv8ADSseAEBvTaSTZzjvtAdSP3Rt3fM6ZuMCBo5RbUvd8dADML93BjA5mQ8z2WGpCoSuiu4XJto6145fPTSo+lZoZkd8a/IkYlym2o4aIA2DDxtdEn9KeyB1AAGR+HDyLJONR7V4zBy+4xaYZ64BJiYkTwH5B3z+FcKadWV7F/Z2+zj4vQ97u/VqnScKx2dY5zIETyQ3tn655zsKboFmjizYsrODGHpShEUMOTof0B5IzdM1vGc/k4yrAbxbtS11ycMPwjxrDZDJOB4Fy6Epww5dCSknQoBhwJ/nYL9n4Qlt2eEv336QNC4AIXLc1v6vk1cN/T/Fd0YzAzq2jnWDWXuPLrmsYazUHkgN0zky9mWTjIegxWNW8JanYK4/DUhn3AR4wfRb8u2Twk4F03Z9X444UJHciXe/5MkYSKWvphPPXKL05mjKhu5DlMGnqLajxjCi2dxntYDUIASIjpGxjQz+CYB21fbUJS++AP7uWmB83PdgR6ChK0wVurIOKAxtAaBcrqspkfxTNW+HZvZ0LBr7HDGWq7aj1mDgQ1pAaoxFO3a0x4eTvwZ4jWpb6pZMGub53wV27/KGmUCwatz5ZkxJYgGS96OkWDBRfjGAbz/k89l3PkC59KEtX+09p8p3RjMLmPnfVdtQkxDeqAWkhliwZWfH5GTLX0D4rGpb6hnzikuBZ55GPumQnyEF5+ENIT3MIYWYRP6/g/Sw5yk8C/e8Uvv92+Gek0n1Nn/ptAMqezc0c2HRjh3tCE+RxKDZRwtIjbBgy86OTCz2RzDeodqWuubWm4E//M763pPnIN/7fOiqYLucGJdDV8W+iq0bkcVDeLY5QgOArZlZzRxJ/UzNjdKUw8R4y0ehqztMRUQLSA2waMeO9kws9t8AjlJtS12TSMC8bJP1fU2GrrwiAwJENvf2luNP/1L1bpJmJhDxp1XbUMO8oAVEMQTQ5ETLVQDepdqWeoevuhzYsxu1G7qCK2jy/lRqgI5b38Crm2ua96k2oGZhbNUCopiOkeTZAD6n2o56h596HPzn/7beeMQi/yrsh7YAAW54ShSKATuD+MNTcMaTy5XIM6ymDnvZlrr7nTE4t6hJTG6oxn3SlE/b8PhigFaotqNmIR7RAqKQjq2JzzIapyR0RfnZVYBpOrkJN4fhrWVVtNZViTyHPy/iFQ/vgsECsWDvePmF6e5+wBK1XOqE5uPOen01b5lmegTMd6q2ocZ5XAuIIuY9v3slmK6G9DjRzA5+/BHwvXfB+XQ/ZejKEouqhK78iXOS1po4IuQ5tomMzA8rfa805UOCdU5yOkgLiDKyInI5gLhqO+oeZvCPLre+d0Sh2AO8BkNX9rhsJdvZzH2g6ZtnfqYKd01TDkzaA5mOrBYQJXRsTXyVgI+qtiMM8M1/AR59GLYHYc+Q8pZpLyYGeaGZRizkVysSJXkNRUXKtqpE6MoZRxY7WJO2OHcxHXusUcl7pikNbUETgCNU21HDZBI7489qAaky7c+N7Q0mXZQtADg1Cb7qSjgPYTFVrSujxJqP0rWuivX9cCrtFvFIrNe8ZyGJCUkeh3UcvOEtzi1v7jrwbAW3UyMRjyaOBNCk2o4a5mk+EhktIFVGGGY/gPmq7QgF1/4cePWVWYSuhLR/DqEr8udFXEEq8GQKku+u0HgECATm3Cpau36fat5KjR+h8x/TQMDDgO5IWFW6RsaPBOg/VNsRCl59BfjNtajb0JUsItLp+W3tsdHc5cHfNE3ZkE6gTweD/wloAakaBJDJfBn0PQ8E8z9/AE5NFheBajWJKhW68nsfcujKvoY8NsN5Jc4c3XLi+vdX/k5qpkCXFJoGYkMLSDWJb018BcRvV21HGOAnHgVuuSkvClOt+Sjd37zQoygUC+txX7iffWIje0KuSOTPLha6glUPyxKNIp4Nk2DOXu6YoKka857fvRKA7tcyDRmDtIBUi4VPvhoH03mq7QgFpglcfkn+wVs6dOU86KkwdFWwbsMTupq+SVRB2MvnjXjKlRQLXcni4zku/95yRQ5qOqmvu2r3VgMAMCmqp+9Oz2vjS1u2A1pAqkKqpeVMAPuqtiMM8F//BH7q8RoIXYlCIfCErsSsQleOeFheCNjks+iE9XtV+r5qXEy9gHBaCHjQ/l4LSIXp2rrnddDtMINhYgJ89ZWFn/QDrrQ7XejKPb+wSZQ3dMWzC11Jl2Xrcp2xKIYqdUs1RWBoD2QamK0EOqAFpOKYHNkEPZ88EPiaq4GdO60H9pRrPqbpb55/2FeySVRBpV37mGKhK1uEHK9Dug5LZ5u5z8dOXv+WIO+lpjj7vPxyGwH/otqOWoZIaAGpBu0jYx8C+GjVdoQBfulF8O9+NbfQFflDV8W+Ztkkqljoyu99+ENXtmiw/N49z5UgihBD18mqAmMTbW8FEFFtRy2TEzqEVXEIiAjwZtV2hIYrLwMyGe8n/ZpoEiWNWxC6kvfl95cbupJFCgQy+YiWk7/39QrcWY0EGazDV9OTHhtte8J+owWkQnSMjH0bwBtV2xEKHnoAfMetqM0mUZKgFRMMT77G3l9e6MprD8AmLqR163QBzkrCegX6tBAe50OQtt9qAakAndtG5zNY9/kIAtOE+cNL4c1zkO+91N8c/uPgPrwdz6KYWMy+0i5L405ZaReQxrRPzIuJLCLkX/jB0rWxV3Ss7YIK3emGJ++H6gWE08H8oPxWC0gFYFNcAF3vKhD4j9cDzz/j/aQPb2jKE7oiQsWaRDkP/+L9zb3i4fOAPKEqv0jZIsMFoStAEhkAQtA3m759zqFVuPUNR/y5xIEA9JTpaZAT6IAWkMBpf37szQB0rDoIxsfBP/8xbK9CeZMoZzucbYGErkhYoasCgYHvWACMGAu6dG43VlOUCHT4qgSmyVpAKokg3gzrI7JmjvAvfgzs3lk4FbeW+5vb45YTuvJ5TrIEeUNX5BRpzG99f+spG/498Bve6DBpASkBxfgh+b0WkACJb03+GwjvU21HKHhhO/j638KzrgPFQkuyGCistOt4Jr4mUT6PxfOV9zqYpdCVJ3wl5Uec4aw3JnL91L2pJbD7rQGgFxCWYNvo4vir8gYtIAFB29BCzBtU2xEW+IeXWNN2PaEr2cvwN4ny18KaZZOooqEtv6iU6G9ecAymLFfiNJsq0mTK9VisL5bCZAxe2pxL6YkaAbFgy84OAIeotqO2oX/6t2gBCYgOM7kOoBWq7QgFD94HvvfO+u5vLp9vf8/ScdKrpSeuOHjGk7wl99J5L4T4lJbTLlwZ9O1vRLJNTUdBPw+nh1kLSCVofWFiGYN6VdsRCnI5mFdcitA1iQoodAW2RQoAuNWcNC8O6M43NCbr6bulYIIWkEoQzeYGAG5TbUcY4D/8Fhh+vlAEaqVJ1HT9ze1ryGNPU2l3NqErV2Ps88WnIqs3fDy430DDovMfJTCQu9e/TQvIHOkYSbyLgWNU2xEKkgnwL38ypyZRheGnQu+l6JoPKpL3cPbD56kAgVTalT0S5zx4hEZea+gMIIkTgSlCPEQfWK/rN80SsoKgutnb9Ozas7zzOf9GLSBzwPr8SxdB+u+tmT380x8BiSRKha6maxJVldCVxzuZYZMoorzTIR8riYtsizw+++2zbREA0xtiR7T0BPJLaEDato0dCqBTtR21DAH3c/6jjowWkDnQPpL8JoAjVdsRCrYOg2+4vlAEQtgkqqzQFWwRZfcYa6NzHsHdT8yn09r+feb8e2hAyNQFFEvBoPuKbdcCMku6RvbMI8Y5qu0IC/yf3wc45z6sw9wkqpzQlTWo5HF4xYnk/cRgoKM5lxsI4nfRaBB0B8JSMFgLSJDkYPSBsFC1HWGA774TfN890qf4GTSJyu8vteZjuv7mKppEeUUPkviwO5YcunKiB+y9LucT+wyYEJ+P9g6+N5BfSkNB2gMpgUE5LSBBER9OHkzASartCAlp/ssNN1UqdDW1twHr3ILQlfe4wiZRgF80ZtwkynkP7zVZGi9/qitA7ip82e9xjrHOF4Jzm8lfFUUzJR0vJvYCcIBqO2qcPXuWdT5bbIcWkFlA4CEAUdV2hALiS8Z2bf00t7an6qNJlCQe9v6KhK6k48gxwxPRsoeQTQFweLR74PhZ/S4akQyOgnRbNUW5r1gCHdACMmM6tiY+DaKPqbYjFDB2GLncuXzttUlzwd4bGqpJlL17ytCVbU6R0JWtSCzb614PxOfSaRfOm8FvooHRDaRKUzyBDmgBmRH0GGIwqV+1HaGBcOaulV27AWDi+l/0cef8l4s2ifLkQ6SHt98rKPiaqr95kXIlslcDzLJJFLuVdmURKYgpsfeadujKuS/sniutsieWxcTWD8kNYaeAy15Nmci5QfyKQg/rGVilYOL7p9qnBWQGxNsT3SAcqNqOkPBoYnn7j+QN1DnvaySM/HNV/vRPCDZ05R/Hf74rGDNrElWYaynW39wdD94xHEGRj5HcF8lzYZ+YOD+qvZVxQqznksNn+DtpKAiIgOgtqu2odQSZ2gOZK+3Pje0N0Gmq7QgLArSagay8bey3V/+3OX/RvaFoEjVV6EpyVuTQlWNzQejK5wW5CRWv2LmKlIcNIVIXlfo9NDKdW8ffrEsQlWR0dGnHM1Pt1AJSJsIwNwLoUG1HKCD8Zvfytr8U28XNbccgEs3VdqVd+B7ecENXsh3FQlfytaUmUdali4Wu4IauaJrQlaMhrv3MeE/T2sHPl/+LaSyYTZ3/KAXhfgbMqXZrASmDrpHxIwH6omo7QkKayDx1qp0T/3XV8+b8hb9wH+wl+pvD+1o3TaLk69j7WfJAioWuME3oyjncO1mGGP30rfXtU93vRsZk3cK2NMUXENpoASkBAWQyXwZ9rwKCBvcs7Xh6uiMmm1//DbOlNVlW6MojHtYxRUWmILTlF5VZNIlCsVepYq/Hdt/3wDSVdu03khjKYlcgZuSM53zZl2BeEmtpPWPaX0mDQqQT6KUgCC0gcyE+MvZlEOtKncHwcjSdurDUQXxtX1rMW3Rq7YWu/KKEKUJX0rDWQb7xbMGTL22PKRyb/aY5oSvfsIWekPzjEEC0unndxoNK3fdGom3r+L7QDeBKwmLqBDqgBWRaFu3Y0Q7w+artCA3Ep752wPzRcg4d+9WVl3Fb53PTiUXFQlfOOP7QlXv6rENX5L9O3hYnj1EsdGUn5AlunkQaFoA/dAW2Ds2f18SmGCzjtjcMgk3tfZRmNLEkvmW6A7SATMPkROuZAPZVbUcYYOCBxLL41TM6qXXel2CIfNcLvxi4YlHRJlG29yOPPddKu1OGrtzjPKEr6cWrHrYAwTNpy7XZvfkAfbJ57dCnZnD3Qw2xLqBYEsYD0yXQAS0gU9I1smd/gFeptiMsEPEppf4Y/Yz/+ge3ccf8G6vSJKpgDJ9A+T0ajz1wvSBHTADn4e7ogustTVlp197srbTrInsctscih+KcCVvemVsAwGxupu9c0jST30FoEbqAYmmmT6ADWkCmxISxCYD+zxYAxLhmdFn8ltmcOyEWfYGjsVTVQ1eyiEine0JTjhDIoSt4z5U9FOc6UpMo+frw7UfeO/KLVfGTnG3E0kp6D+J1sZZUd5Hb3FDQFjSBoRdZlqBUAh3QAlKU9pGxDwH4tGo7QsKEMCNTTtstBf+m/xWOd11ekdCV3/uoWn9zlo6BNLvKFkM5D+K5G9JJ5DlM9kakSJjvOAZMcWZL72BDJ4/j0cSR0B8OS8Lm9Al0QAtIAQREBHiTajvCAgH9u/ZrHp7LGKlfL+tGU+urs2sSBfdBXrTSrv3Q9gkN8p/iWT5ffnUvG1x/c2l/uaErWaCAfOhqOhEyW01CyZlw4Ubo8FVpkon94tNOtwe0gBTQMTL2LQCHqbYjJGxvaRrbONdBmPtMbu9a5Q1dzaRJlD8M5CtXUix0JYuP5zg7jGR9H1yTKO9+dhYV+sRQ9ig8F7eGYXl/0QrcBAD/3rJu6AMlb3xYETqBXgbTrkC30QIi0bltdD6Dz1JtR1ggpnUv7b33WBBjTVxz2c/R2v6Q15vweRue0FUV+pvnX8kZ3ydatk32eM749j9ykyjffo9o+HYUiBvyP4vvXFuEAPjFxMzxJXTCFY3Z04bxDtUm1DxcOoEOaAHxwKY4H8AC1XaEAsKdoyvafhHkkKK580tkUG7KSrueT+tSiKeWmkTZA9jHSMs6yg5dOQe7+4k5nzhnd7ssKH4IhzZ1jJ5Y7D6HmXnP714JPTW/JERiyhLuMlpA8rQ/N/YmAN9QbUdIYCLzFC4eQ5k1yV9sfijX2vnbonkOO6RUdDsckai7JlEzDl1J15X2F1MRBp3TvrZ/n4IdIcakqM5/lAEb5t3lHKcFJI+I8GZY/VQ1c4Z/umdpR1l/gDMlFWv6GozoWLHcR0EtLDlJXSx05fc+yLduxH4YK28S5RMTnydEJI+PaUNXPjqybDRU4ylT5z/KYU9iSekEOqAFBAAQH0keC8b7VdsRBhgYz0YiZ1Zs/J9dPIrW9n5IYuB9wPpDV3J4yh+6grQvv18ONfkFyRYiOXQlx4mKha4cQfEfYx/qbvM86r2OlW+Hu8EqV+IoR5FDCj0Pz/0EHxdbM9A4td4Y2gMpAQN3lxs9aHgBoW1oIdAG1XaEBsL54/u2bK3kJSZ+edl6jjVttS/oeh/wiQWcbSqaRE0dupL2TRW6koWpIHTFznb2KM2sEAS6jNavD/2zYJ+XX24j4F9U21HrEOOeco8N/R9NKdrN5FqAV6q2IwwQsLUj0l6VNTQcjZ8IsjLKpSrtzq6/OcoPXcnXLit0hfKaRNmnFQ1d2SvffVn42WWdjowm246b1Zl1xNhk29sARFTbUfMI1gJSDq3bJ5YSaI1qO8KCCfRsX4zxalxr8peb/sDNrbcXJtTzD2pPLgOFIR1Pf3PPAYVC5Ez/LadJlPxqexdwHvqea+Qp1d/ct/rQOozhVugttmhwhg4JgTbQ6ReEegYi6fxHWeRglJ2/bGgBieZyA9A9kYPi9uTy9l9V84LcFPkKCyNdOnQlex8oEAhPk6hioSsS5TeJguQROXbYe3xekC0wRUUp/1+TpS/5Z/d/498wc09kQTQd65vxWfUECy0gpXlxbFnrC+Ue3LAC0jGSeBcDx6q2IySYgkTg03ZLMfnji59Bc+vPpgpdOQ/j2YaufKJSPHRlj0fueAC8pUZm099cmuIr51kIIN97y+OSf+bZQYSTYj1Db5r1ADWMdcdYLyAsBeOumRzekAJC1s+9GXP536aR+dHuZa33qrjwZHT+t2BEdhX7NO9Z/uB4DxXob07+69ihK//iP8kOSDnx2TWJQhH3Y65/0YYQfGlBmicExJ9LHAhgL9V21DwzyH8ADSog8ZHkNwB6i2o7QkIix+K7qi7OV/VNUmuLdX05X1FOkyg5dGWnGZx0gy0i9mvh+a7HgvxyEem562iMe1xhf3P5QN/3cujKF/Fy9suvmOL9DGHg3bHegX+b2yg1SERP3y0HwUILyHQs2LKzA8B61XaEBuZzxla0vqjShPEfDV3K0eYnvDkJf+hK8jp8uRHXI/GGrEC+JlEO0nH5fVP3N3c3u/ul0BUg5TgYrlhIno0U9XK+cUQOU3sss4YG6Fvfbw9osNqASec/SsNAdkaRhIYTkHQsth5AQ5VvqCDPJjLxi1UbAQAiFjkOJMxpQ1fkFwJ4Q1eO1wFf6AqSKEwVusqHxqYNXVlfbn9zeL8KIkeS9+Ks+SgSXZry/FmzJNYycUZQg9UI2gMpBePp3cs7d83klIYSkPhw8mACvqXajtBA3M0HIKXaDAAYv2rwTm5u+mPtNomSKHjOyzEq/2Z2PRznMhR46KoAQnfzuo0HBTyqEuY9v7sLwMGq7ah1mMpfQGjTUAJC4CEAjVnCOnhuHF0W/51qI2RSqZavQYhxwH5o+0JXAOq+SZQcKiscKEhiJhuXVGLgamMa0bejwZ51s0GAtIBMRcdI4mgQfUy1HSEhZwpardoIP/yL815GU9Pl3nzHDJtEEeWdDvlYOZEhCYQ8vp0Ulx/s8jWKNomSDiwoV2K/l0TP3lBAYKEr76iMDzf3DNV/a2fWCwjLgbm8CrwyDSEg9BhiYBpQbUdYIMYVyaVtD6m2oxipxPBaMiLbKx66QpHQlbXRDV3JD3aSxynYKAkSeY+VDnFcoyrCBm+i9eubq3rRgDF1/qMcsgkj/uBMT2oIAYm3J1aDcKBqO0LCLo6xsmm7peBrr82ZkZZut1JvfnvQoStr0OBCV7JLUix0JV2myECVg7F/LBmv23I/BAgC3qbajlqHgYd5KSZmel7oBaT9ubG9ATpNtR1hgUDrRxfHX1Vtx3Sk/s951yISvado6KrsSruAR1xYOt8eSw5dyQszPIsRyS237pnRlR+4rNCVT0Q8RlYDPq3ltM0rq3SxQGnbNvZGAJ2q7ah1CDNPoAMNICDCwIXQf0BB8cTojrbvqzaiHCKR5uMAZApCV7ZoyAv5JG/E2iSFlYpN7/V5LdY/UzeJcsNP9mbJdSH/q2ySlDQvv0lUJWgxs7n+al80CMjU+Y+y4JmtQLcJtYB0jYwfCfCXVdsRFohFNx+JjGo7yiFxxfceRTTyKzcEFXToSjpOij45AkTuEA6S41GQRJcPc9Z8yBvJa0v1+Vxz7+BHVVx4LhC0gJSDaYhZdRANrYAQQCbMzQjxz1hNCPjrnhWtN6i2YyZMLqATmWj3zEJX5H1YTxm6wtShK1uRZtQkCs724qEr9ryogIk30QlX1Nk0eNIJ9BIwMD62tO2x2Zwb2odrx8jYlwC8W7UdISFrAqtUGzFT+MIL93C0acA7g8pRBY9n4f1Mz852T+jK3j2n/ub24cVCV6WaRClUDwAAHdzUkTxZsRFl0/FiYi8AB6i2o9Yh4H4GsrM5N5QCsmjHjnYGX6DajrDAwGWJ5e2PqrZjNqSviFwAEk97EttSMnva/uY2ctLb8S7gPPQLjiPMsUmUvd9/npLQlQcGn922buO+qu0oiyzeiVq4abUO86zCV0BIBWRyovV0APXxR177vGYgt161EbOFuc+EiHRb7sFsQlf5cfwLCuWHOs2wSRRQNDkSQH/zahDPmqI+PpzpBlJlwWLmK9BtQicgXSN79ge45lZJ1ytMOGumBdZqjckrzrmeKHqTJw9C5YSuqIzQFWbeJKogiV8sdFXL/zXpS9HewfeqtqI0rPMfZWAgpwXExoQxBKCuV87WEI8ll7VfqdqIQGD6BoSYLKy06/cSpPyI4xCUGbrCNKGrqfIYntBVkaS5vbm2IEHYTMdeZ6g2ZCroPkQZ0D1/SrNzz7LOZ2d7cqgEJD6c/CCAz6i2IywIotWzTa7VGhNXnvMcKPpjSzxsD6NEuRIGijeJgnNcYZMon4eBwjEdbbB1yR6/iHYUfV8bHB5dPnKCaiOmonPR+JsIaFVtR63DwD08h7+w0AgIAREibFZtR2gg/NfuZW1/Vm1GkKRaR7shxMtuKsSTKfeKCE3XJIqcze5+KXRlI68jKUjg26dK7wnw9jevbYhwLp1+yULVdhSD2dThqzIQhFkn0IEQCUjHSPIkAIeptiMkpInMdaqNCBoeGpqAETkn2P7mckLefz6mCF1RvYau/MxryqbPVW1EMUzGO1TbUA/wLFeg24RCQDq3jc5noGYL/NUfNLRnacfTqq2oBJOXfvcyJnpwdqEr97gZN4nyhK3Y9XDkkFjwiGW8AAAgAElEQVR9hK48MOMbsXWbaq9YocC7VJtQD5i52a1AtwmFgMAU5wFYoNqMkPByNJ2qj2mas8RoipwEZtN5aDu6IIWuPMs0pNCTvVlKpnue87LHIc+8IvLsL6iX5QxcMFCtI8jMXUbr19fMs6Rt6/i+xFiu2o46YEtyv7aX5zJAzfzSZ0t8JHkoA99QbUdoID7ttQPmj6o2o5KMbzrrDhiG1U1REg73QS41iXKOkXBKxduVdn35jaInudsK+5sXE4vaj1+50FuiybbjVFthI3T+o0z4zrmOUPcCQoRLAURU2xEGGHggsSz+E9V2VINUJvotECU9oSvYoSu55Aik2VV26GqqPIUna16Q9igIXdk7qtwkqhIQaAOdfkFNRAFIdyAsC2K6a65j1LWAxEeSx4DxftV2hAQm4lMYMFUbUg34h6e/SAKXekJXwNShKzvSNNPQlU+gaqJJVGVYEE3H+lQbAQAQuoBiOZAQjeuB0Da0EGijajvCAjOuGV0Wv0W1HdVk8rDF3wVo2H26kxu6ctQi/0re/YX9zaVEhr94ItxhVPU3rwZEOCnWM/QmpTZsQRMYh6u0oU6Y3JNonXNb6roVkHYzuQbglartCAkTETPScF0b+fjjM4KMNZ4mUYCbF4Gb6yjd31zaIVfaJd9muRyK2iZRlcAQApcVVIipIvFY4i0AmlRdv464lw9Beq6D1KWAtG6fWEqgtartCAsMbNi1X/OwajtUMH7JGdeZRLd7iydKD35fZfWC0JWDf52IP3QlF0u0D5GuExIY/K5Yz+AX1BmgCyiWB90RxCh1KSDRbK4f4DbVdoSEbW1NYwOqjVAJZcWJIMqobRIVIhUhDNCpG9S0kRY6gV4OzDznBDpQhwLSMZx4JxP+TbUdYYEJa17ae+8x1XaoJPX90x9iQT/3hK7yohBMkyigdptEVYR9YjnjTCVXZmgBKYOcYcw5gQ7UmYAQIEC4CKH6uKaUO5LL2v+vaiNqgUxadAO0Uw4pWVpBBQ6GuxO+v0T2bnDKlRRZ7zHtepEwQKuaujdVtbRQ1/Ce/QAsruY165Rt40tbtgcxUF0JSHwk8XWAdInmYDCJxClzqcQZJvj7p+4CwZ3VN5PQlTOIPCLlNxVVmkYgwhFzUzUvyBTR5UvKgIBA8h9AHS3AW7BlZwdise+ptiM0EP14z7LWORVSCwpavz4WTbS/iYhfD4j9AMSZuJmYxgnmKyB+LBVpfoDPP3lHJe1Iv/DgQNOSN3+FGQeTXeqdLK/C0gZynQxnf3679GLnUQgE9nglwi3K2AAQ40NNvYOfSw30/KoqF2Q+qlHu7VxgokDCVwBA7J+rXqN0DCeGQKQ7DQZDIsfioLEVrS+qMqCpd/ANEPgsMT6Zb/xTqgmYCcLdbOKnGeKfcH9vRfI20VXnf1SAbiC7WiLl0xz+/Ia9c4pQlJUql9eT+GdgoVF8v61p8MGV+n3JdGxNPgiG0nUodQHzu0ZXxG8PYqi6EJCO5xNvgKCHAERV2xIOeN3o8njVF2HSCVdEY53J/0mMkxk8l3DDaww6I9OeuJL7+gJfOd/UfeENxPQx+72TOJ82b0FFNtuiw77FiQ32MZlwbmpjz1mVvMTCJ1+Np1qadwGo2S6JNUImIdo7eSkmghisPnIgBoagxSMonk2k4xdV84J02oXzmtYMnRHrSDwH5mvmKB4AsIDAlzcl226sREMjihjfBvGkZ9aVTakmUYR8q1zpOE+TqAYTDwBgrG3uGTqwkpfItLS8A1o8yoAeCEo8gDoQkI6RxKfA9HHVdoQG4m4+AKmqXOrY64xY7+D/bspGnwL4XABLghyfQe+LZdJ3Na/tf12Q405uXPMMmH7oNonylVyfagpuOJpEVYIYC764khfIgXX9qzLgACrwytS0gNBjiIFpULUdIeLG0WXx31XjQi1rBt4fWzFyHxF+wMBeFbzUfszGja09Q8uCHDQVMc6AoHyOSFYPaYU5+zZLk7XqrL95Nfho85qBoys4vhaQMhABJtCBGheQeHtiFQgVdX0biJwpaFWlL9J66oblTWsGrzVBNwHVSmjy8pzB19L69YHNKuT+3jHO8XrrTf7LKVcCaQYWHFFwq5hI9a6m81gaDCbaTOvXl5osMWMIEAS8PehxwwiZ2cYQkPbnxvYG6HTVdoQFIlyeXNr2cMXGX7++uWnN0Fm5XPRxAMdU6jpTwnhHLNl2dpBDZi5adwWI7nEdD3/8yfVICptEFTusMeNXDoz9Y8n4mqCHbds29kYAakqn1Bev7F7R+VyQA9asgAiBC6D/KIJiF0f47EoN3rxm4OjYWPujAH8P4NZKXac0tC62tv/NQY3GDDZJdANkFl2O7pQoCUd/8ypxakvv4IogByTW+Y8yCWwBoU1NCkjX8PgRIP6KajvCAgFnjy6Ovxr0uM1r+1/ftGbgDwz6PRj7Bz3+LIiQKX4YZH/uzEDPrYLMX8li4cmDAN4mUVOWONFYcKtJHGheUwtIuQRTQFGm5gSEADLJvAg1aFud8vjojvYfBDkgrRloa1ozcDazeBigTwQ59pwhvC3o/tw0FusGcxJAwzWJqgz0v5rXbvpY6ePKHk8LSBkwB5tAB2rwId0xMvZFAO9WbUdYIEHdfCQygYxFoKa1Q8fEQI8D1IcabdxDoI1Brg8Z/8Hq7QCsuk6eNR7kOiR2jiME/c2rAbN5MX3nkjn//cSfSS4CEOg07pCSa2mdCLx0UU0JyJIX0WoSn6vajvBA1+9Z2vbHIEaK9Qwd3tQ7dAuYrwUQ6JTZCjC/KZO5IMgB05lt5wFkJSCl0BX7a5L46mFppuT1seb0KXMdhCJzXpTaEBDw8CsLFyaDHremBCSRTp5BjOWq7QgJaeTM3rkOQt2b5sfWDF1Egu8JYAV51WDw16JrN70vsPEuvjgFgjsrcMomUe5+HboqAeOs1u5Nc1tcKvT6jzIJPHwF1JCAdI3s2R+EbtV2hAbiS0b3iz8569PXrxextUNfbjLMJwn8HdRfmQgSbF5KJ1wRWAmcVH/vNUS4GYTCJlHh629eDdpzBs+tJhvr/Ec5MAWfQAdqSEBMNgZRuiKrpjxeMXK5WYcCo2s3vS+WbH+AmH9S4VXkleaNTR3Jk4MckGPRUwiUnb6/ufY8yoe/0LJm4P2zOZO2oAnAEcHaE1JylfFAaqIab3w4+UEi/E21HeGBjx9dHr9ypme1dm9akjPMCwB8EeF5CiYMkTtkfMPabUEN2Lx28Eo28Y2Gra4bNIxH04n44fzD42c02aNjOPFOEN1WKbNCxO7E8vYFDAReuVq5B0KAQYTNqu0ICwQ8mFge/9GMzrFWkZ+RM8wnAXwJ4XoixnOmMRTkgKlI86kQvMt6p0NXc4ZwaFPH6IkzP1Ho/uflwHxnJcQDqAEB6RhJngSgqr2Tw4wpsIqBXLnHt6wZ+B+xZPsD+Wq5bRU0TSXHNPcOfjiowfj8b71GEOc7G5yZV2HS3erCoHPaVm+eWT9zUT+TOlTCgm6t1NhKBaRz2+h8BvpU2hAmCLgusbT97+Uca60iH7zeBP0FwBsqbJpyGNgUZLHFVFtiMxiPOaNLL5pZ0ZGN5M6b0RkM7YGUQw4VC/Op9UBy4lwAC5TaEB4mhZldW+og7ypyfLIKdtUGhEOjifavBTUc9/VlSYjV9uCaQPhqdM1AWaLQtXXP6wDsU2F7wkCmo6n97koNrkxA4iPJQ5nwTVXXDxtEGNi1suv5afbnV5GLx2p5FXklEcTn0urNXUGNN7lx9Z8B/qPWj8AgAXEpHXtdySnjzBEdvioHpvu3L8Z4pYZX6YFsAhBYSKHB2d7UPLFhqp3WKvLBf1iryLlhF2oyaGE0mjsz2EFpNTiYUjEaAOAjoiu2fqOM43T4qhyEWbH8B6BIQOIjyc8REFhSs9Eh0GnFyhTQaRfOc1eR6/piAECMk4Psz50a6HmCQZcFNZ4GIPD51Ds47fojZr0CvSzMyuU/AAUCQs+jmUD91b5uaGG6a3R528/kTc4q8mykXleRV5IYCx4IcsBMVqwn8I4gx2xw5jcRf2+qnQu27OwA4dBqGlSvmCwC7wEiU3UBaafkGoBXVvu6IYVBZi9L83+ivYPvjSXb77dWkVNgFWlDxtFBlhPnTat2m0zfDWo8DcCgE2K9g28tti/b1HQU9Iei0jCeSq5se6mSl6iqgLRum1hCROuqec1wwz8dXR6/FQBa121c2rR28BeCcDOq1ou8fmHTHAhyWm9mZPmVAP4Z1HgaCCJcRFRkigLr/Ed5VH6VflUFxMjl+gEO62K1qsLAeDYSOZNOuCLa3Dt4Ss40HgPj89BzSsuDcGg0Gf96UMPxtcfkhKDVQY2nAQAcFe3dVDD12oTOf5SHWXEBqVotrHzdmluhH3CBwIQzsxdffpcJXAzQwartqVNeTINfz/29Y0EN2LRm6DcA/2tQ4zU0DDDzjgwbb+Ch1TsBq/RRfCT5GoBOxdbVPjl+w1wqcpdDVTwQAgSseldaPILANF/MXH7Vu6xV5Fo85sDiGAfrNYic6AUwGeSYDUm+sjERLWwy3MrSbc+PHQYtHuXwamK/+FOVvkhVBCQ+nPgaQEUTYpqZk/nT3/bidPrjqu0IBYS18TUDi4IabmJo1bNgXRx0zkgFKpnxzVj3xrcAABmsw1flwLiVq1Bcp+ICsvDJV+MgOqfS12kUzBdfgvnMs4E1SdIgnoI4LcgB0xMt5wF4IcgxGxcCgAgR/YAIBL3+o0yqU+a+4gKSam46G7pmTTAwI/eP23XRvoAh8Iktawb2C2o8vuykJBOdEdR4jQvLX2+Jrrrw6wTdgbA8Kp9AByosIJ3bRg8A0bcqeY1GIvfoEzBf0evVKkCTGbCXnGlLXA1GxYrYNQL+GbzU1r4R4MCEPsRMJMbi91XjQhUVEGa6GA1YtK8ScDqD7F33qjYjvDC+EFvbH1h7VO7rM03iVdD+4ixhsDUNK/8FGPvuM0+1VXXCPXwI0tW4UMUEpHN4/BNg0onegMjdfR8wXrGimhqAiKUmUQGQ6e+9A6BfBjlm40CeF4BBi3UkvCwYFS2gKFMRAaHHEGMyA20j2sjw7lHkHnpEtRmNwEdbeoY+FOSARo7WAghsnUn4YV/qw9pKAGhfLSDlQBBV6xNfEQGJt419B8BBlRi7Ecn+4zYgV3aXWs0cMAUP0vr1gf2/GB9avR26eOgMIIAYJEf+GIAwIBbp0m5lwDCyd1brYoELSPyZ5CIQB9tzoYExnx+BOTyi2oxG4k2xsfgxQQ6YztFGAMNBjhlqmHyJIwbtsxAwdP3EMnhkz9KOndW6WOACQjG6AHqlaDCYOWRvqWg1Zk1R+IyiRfxmO9rQ6gmATw1qvNBT5M6LxYurb0cdQqhs/w8/gQpI1/D4EWD+apBjNjK5fz4C3r1btRmNB+Ow5t6B9wU5ZKq/9xoC/hHkmOGFpVcrnEVaQMqkOgsIbQITEALIJHNzkGM2NBMTyN19v2orGhYm+o+gxzRNWgXADHrc8FHogoh991ZgR/0hzEzVZmABAT7sO0bG/gPAe4Iar9HJ3nYXOF2VqdyaIjDjX4PsFwIA6cHuB8D4cZBjhg9p+pVprQGhrk6gtVW1YfXAC7tWdj1fzQsGIiBLXkSrSXxeEGNpAHPHDuSeqHghTc30LIiMtQbeuChGfBqAPUGPGx7I8y0xdPiqTAi4pdrXDERAkunk6cRYHsRYDQ8DuX/cYa2+1SjFYCPwCtKJ/t5XQAh0wWI4yOc7mAvXgGgBKZeq5j+AAASka3jPfkzoCcIYDZB76mmYL7yo2gwNAAaOrMS46bbkZgBPV2Ls+sVqAMIEeNQDgNALCMsiy6Kq+Q8gAAExhTEIoDkAWxoezmaQu/0e1WZoHLgizbq4ry8NxtpKjF23FFl9DjCoKQZaMF+ZWXXE6PiK1oeqfdE5CUh8OPlBMHT7zoDI3fsAOJlQbYbGpatSA6cGen4L0J8rNX5dke8+6N2Q/3fxPgDpRqaloVsYqHq5ilkLCAEGAZuCNKaR4dEEcvc/rNoMjZeOio7OvBpAtqLXqAfY/437KnQBxfJg8+8qLjtrAekYTp4Iwr8EaUwjk73ldiCXga7+XVNUdO5oaqDnMQKuqOQ16gvJ08iHsnT+ozzI4PoRkK6RPfOY0Be0MY0Kb9sO85nn8tqh3fUaouI1hVI5cRaA1yp9ndrHlwRhtv4raA+kHBKjSzuUrDqelYAwG+cC2CtgWxoTk5H5hz37zi8e2htRTMULIPLQ6p3ECLQbYj1S0H2QANprISgaVWRRHUF8KysKhc5YQOIjyUOYcHwljGlEco88At6R/6BLDGb7ExigvRG1EKEqs1pS8eRlABq44Uth90Gw7v9RNgwl4Stgdh7IJgCBlnhoVDiVQu7OewGY7n8aAsDkaofWEGWwib9U5Tp9fVkBXl2Na9Umhd0HAS0g5UKCb1Z17RkJSHw4+b8I+EiljGk0crffCR4fh1OzAewVD0BHsdSRTE+0VG2a7UR/718B/KFa16sNinQfzKc+mE2IffUK9DJIjr6sJv8BzEBA6Hk0E+nOakHBr+1E7qHHkP/v4oas2MyXMfGuxtVUF2ZcxZedlKzmNSknVgFIVfOaainSfRCw/uzb20AdlZ1FHQYYuI2PREbV9csWkHZK9gK8XyWNaSSyN98CNk244sGWeHgWTen4lSKSEa7+h6XJodVbGHxZta+rlCLdBwHW3keZENRM37UpS0Bat00sISLdUS0gzKe3wHx+2CocB8AJXdneCJB/D+2EKIAYZ48Pdm9Vce1Mqmk9gJdUXFsJU3xG0gsIy4Rxs8rLlyUgBuc2AtxWaWMagmwW2ZvzVZedWVeQciCAdy68DmVVF/pdKp5UVmGBLz55lLmR1lgVdh9kZpD2QMqAxhKvxu9VaUFJAekYThxFjM9Xw5hGIHfPfeA9o9YbZmniid8bgeSQ+GepaCoBAbemRfZL3NentGtgJp78TwD3qbShehT5o45GIPZeWH1T6g02b1GZ/wBKCAgBAiQ2Qz+6giGRRO6uu+F4FwDAkhfCjKIzsvwlgjQVgP+YAn+MN6xVXs2S+/pMk8xTEPrfeGH3QTAgFi0ChKHauDpA/E25BdPtjA8njgP4bdUyJuxkb/47OJ3xLphCXp1t8QBLj438+hAK+XNELQzQhvTwik9xf++YamNsMhvX3Abg16rtqCyF3QfBrNd/lIkA3ajahikXBC588tU4WpobvsRCUJjbX0D2scdBRHlRkBPmeWdD9kAYAEn6LumL9gcD458m+MRMf88dqg0phmFSd07gEwCHrCF4fqGgL+VnfyuW7KvIrrritT0rWh9UbcSUHkiqtakPgM5kBQEzcn/5m+VlmHKuw/0iJqucg6eMCUuiwVo8AoPGAV6fHo2/NdPfW5PiAQDjg91bwbxZtR3BM3X3QZBuYVsOBNzIgNJcHTCFB9K5bfQAsPh2tY0JK7l/PgRz+wuAoLwWmACEJA7WNwSSPA3Z5UDhCnXN7GBcL8DfnhjorXihxCBIT7RcEGud+CqA8Hws52Lf52dhzZ8PatENTkthAsrzH8AUHgibdBGApirbEko4nUb2pr8DMKV1H/ZOwM17sJtQ98zIyh/jfFqTXzUzYJhM+kxqoOfoiYGeuhAPAODLTkoy0Rmq7QiMaboPMqAXEJaJEGZtCkjXyNiHAfqECmPCSO7mvwOJhJM0t+e5u1VHTUkX2HJGCPmMIjnb3QkrOo41QyYBPi/dnjxkcrD796qNmQ2ZtsTVAO5RbUcgsP8bb0hXr/8oDRNG9izt2KLaDsAnIHQfoib4ElXGhA3euRO5u+6Bt1zJVJ4GO6EslsXFHS3/qnuGlAsDf4Uwjkj1957JfX3jqu2ZLdzXZ5rg8E7rddIgDLF0iWJjah8yqSa8D8AnIPFFYycDOEiRLaEj+4cbgKw9bdeUEuZFEumAx0vx5EBIXlyoe4aUwTNEdHS6v+fDqQ2rHldtTBBk+nvvAONa1XYEg3f1ufN/oLUV1KkLKJaCaiT/AUgCss/LL7eBeZ1KY8JE7smnkHvySTCbridhmpC9DlcIbMFwhYHzx1j7CLpnSDnkZ1e1J984ubH7etXWBI3BtMb6GeubYt0H9fTdsuFsDaz/sHEEZDzdfgKARQptCQ+5HLJ/uN7NbzDy03dtT8ME2e8LpvVa76yJWO7xU/cMobAGNmYG43rBfEiqv/ds7uubVG1OJRgf7N4K4iHVdsyN4t0HAZ1AL5NHxla0vqjaCBt3Gi/zV9WZES5y994L7NhhlWPI5zsIJsBCCk1Z75koH7KCuz2v6wWLDpnyH9dsQQHceb8NCuFhQXTKxIbum1SbUg3SbckLYsn2rwBYptqW2eFb3yR53aQ9kDKgG1RbICMAoGtk/EgAhym2JRzkssj97W95r8OEJRRS3w+pYRTJiXWwlDR3P525oSy4x+ieIQCwkxir0m3JIxpFPACA+/rGmXGWajtmjjyT0P2yPW2KGhCLdAHFUrDJtScgDPNo1YaEhdydd4N37gQ4Z3kWpj3rCkUS5vl9diE5Z9pufjA2dc+QQrJEuCLNOGhyoOci7uvLqjao2mQGe64G427VdsyMaboPAsDixYCYUYftRiSRHG+/XbURMhEAYN3nPBiYkfvbX2HlNmC9GlIeg2CFsUzT+s9CnJ9gJQmDNPkKRPlZV/lwFknC4XwPbz4k3PwJwlg9GZKZVbOFGRxdw6sE6DbU0y/dKdfjbHC+xBKd/ygJ4a98CNKqzZAR+7z8chsAXXE3AMznnoW567V8YtwKX5FpOrOvXE/D9j6sJDuxKS0ulLwUALpnCADgaRAdm+rv+VhYpuXOlXwNr/+r2o4ZMc3fpk6glwHXVvgKAMR4qvXNAHTx/QAw77/fFQ/TzIevIImCJB5OeCuf93BExB7NG+6avmeINBPLSUyGgiTA69Op2GGpjd3XqTam1jBErs6m9cp/pG73QV1AsTwi2eifVNvgRxDT4aqNCAXMyD5wP2CaPk/DtIonMnv3ydN6McXiQs+0XjlPIgtEfmxPz5C6d0NMAD+NZiIHpPp7z+aLT06pNqgWGd+wdhtgDqq2o3yK/F0SQAsWgppi1Tenvnhk5/7NI6qN8BMBcIhqI8IAv/IKsGsXYAg32W0yIKRwFUnTeskEYFjbTbsyrwmGcFuFkDdhzsRuzxBHWcLVM4SBm0Hm6vTGNcp7HdQD6faxC2PJ+FcAXq7alumRPiDZH57yzrpeQFgOtTV910YwUY3/4dUHvH0b4PE07NyH6c6mMqUpvYDUxtM3rbcxe4ZsZaKvZAZ6PqjFo3y4r2+cqR6m9RbvPqgT6OXBNZj/AAAB8ArVRoQBc/u2fN7DLluS/3jlrLZlNwzlhLKk0iZSroTl2llyLgTsq+ou5VhQr+LhlB85ML2x+2r2TtPRlEGmv/untTut1/5wZP+twnWq8/9qASnJa8kV7beoNqIYEQB69U4A8CuvAJJAQADMZJUsITM/rZd803qF+z0EQCYovzrdHRjSSnRpE+Tt+US6Z2V6zasJA/iVYWR6xy9cV3Ox3Xqitqf1WuYwyRNJpL0dcSAeV2BXHUH0OwZqcr2TANCi2ohQkElbXocTtsp7GjDdUBXkUFZ+Wq9dYFFKmhOkKb8MhK5nCOFOFuIdqf6eY7V4BEOmv/cOEK5RbUcB7PvybRT76vxHKcjM/Ua1DVMhAOj+kUGQy4E453ogdq7DmarL+aUh3ryHG6KyPQz3femeIXZdLLjHAKjhniEvMOOEdFvyXekNq2s05FK/GJRbC2BMtR0OJboPggHSAlKK0dFMx19VGzEVAnoNSCCws+4jLx6mKx5siwrshLrrdbAsKOX0DIHrpThFFa3ViKjhniETIJybBh+YHui5gvv6zNKnaGbK+Ia120ConWm97P+m8G9aLF9afbvqCCZczwegZqexRwCMApin2pB6hzo7wWxaM6VY5EUkn5dwpvWagJBDTranYeajUYZU5oQsgYE8m1dKlDPlq7rbIiFgV/iFc46vZ0j1HREGcJ1grJ3or58+5PVMOisujBn8VdTqtF4nlMVAWyto/nzFBtU4Jn6t2oTpEADtVm1EGKCFi3xTdyWPwvSVMTFzlhfiHGttLugZIq9Ytza6uQ7MtGdIldWDcbdp0rtT/T3/NjGgxaNa8NDqCWY+U7UdLrL3IXvbDLFsaQ04x7ULA+NtzWM1t/pcRjB4l2ojwoDYex8ndEWeRLotAnZoyxYMqTKpf+quJ3luz2st3O7UyXLCVFLISp4GDDvUVRW2M+OEdDx5VGawu6YqhzYKmcGen5E1I0s5U3UfBABD9z+fFsH4/Ut77107Oa0iRATwNANHqDak3qEDDwJAThgLdhiLyQpl+af1MuBU5jWQD00JVyAgHIeC5QWCzvRfVyzcUJZ9AntXqFdHPJJgbEibYpCHVk9U44Ka4jCDYz3oJYHbofQzfv7Dj5yPkxwS0vmPaWHB31dtQymESXhYtRFhgNrbIfZ/nbOYkMycd1ovIBVatBPsAfQMkRdp2SIybc+QwENZDOA6w8gemhroOVeLR22QHuy+E6BfqrXCXyFaEpK2NtA8nf+YhkcTy+K3qjaiFBECP6wDkcEgDj8C5pan8p6GAJFprR1nK+9hlb4ikMiHlGbcMyR/vOON2Be2N1W3ZwgDN8Ok7vRg9wOBDaoJDENk1+VM4zMA2qp7ZWlGYP6tNXPQztkxxLJ99WNnWvgirsCnvaARELgNNbrKsd6IvOd9VjFFezqvnVR3vBFrOzuJ8Zn2DIHHK3HgqvcMeRqMf03393xAi0ftYlXr5YHqX7lE90EAxlIdvpoSxlOJHfEfqzajHMTokvhrAHSyMwjmL4Dx9ne6xRSdNR+Asz5EFo9Ae4aY1egZshvgU9Op2GGpgZ7fzmYATXVJ54wNAFV/tT/75UP624ap8x/TwIQz+UhkVNtRDgIAiCaFKdkAAAanSURBVEg/DAIi8slPA/lFfsyyALDkkVSiZwiV2TPE3j4jNyTDoEvT0fQBqf7eDbo/R/2Qz0mdodoOGerq0us/puaW5PL2X6k2olwEAGSEuA6orV679QqtWAnjve93E+imN0TlVumVS51I4SoAzrReuJ6He5wJlkNc1gGwcyOcP9/r1cjxaH9SfXoY+CvAR6T7u0/m8097bQ63RqOI9ED3z6s+rZe8f5tO90FmiNcfUFVT6gcaI2F+vR5yHzYCAMaXtGwD8BPFtoSGyH98BRRvt7wJO3TlL1dSsZ4hQCA9QwgPE+Mj6f6eD6f6ex8J/CZpqgYz2ITZg6o+mIp3HwQD4sDXV8+MOoKJ1+xZ2vG0ajtmgnC/yV0InUwPBGpvR/TLX3PzHvbiQvkLmFvPEEDa5/VG5tgz5DVirEq3JY+YHOj5S3B3RaOSdH/vXSD8ojpXk/IdclVpE6B5nRD77F0dM+oK/lliWfsPVFsxUxwB2b2881liXKnSmDAh3vluRD72ibwXkvN6FpKn4cmT2El1Zw2H6f0+H9aigllYgLsSnd0QmK8Ao5VYByR1kU2eBGhDOhXbf3Kg5yLu69MfJkJGFGYvgD2Vv9LU3QeNgw+u/OXrDcKdCTP+TdVmzAZ5uTIimfSpTND9GQIi8oUvQxx8iCMQ5FTprXLPEGdOvn0s5NwIg/laETEOTvV3n8oXnzxa5dukqRLJjWteIlSyTpYdZpX/ztw9iBgw3vTGyl2+PnmY0/gMr8SkakNmAzF7PoWibXj8cIPM26AbTQUCT6aQGbwQ5lNPgEQEMARYRKxFgoZhfZEBst+TAQgBFsI6RghrH+XfO69kLS4kASJhVfm1VUNYZVAYZO0Du6VNyP6HANDtbKAnvaH7TlX3R1NdiECxNYO/AeOzlbuK78MOWxWnjbccjsh73125y9YbjIe4Cf8jsU/7DtWmzBbh3zC2ovUBJnwNQE6BPaGDmpsQ7VkHccCBVkK9JnqG8LMw8MX0YPe7tXg0FszgdMY4DpUoYcS+L2kjdXXAOOodgV+yXiHgr4Jy769n8QCKCAgAJJa1X0Og44D6WMxS61BzM6JrT4d42zskcYCb9/AsMpST5nJOQ66p5T3GM61XXpBopz5gj0E7TTbXpkfGD05t6Pm5U+hX01DwplW7I5T7GIAnAht0mu6DiEYRPfqToGgksMvVMwxcMrq8/eO7l3fWfSX0ghCWTPvI2IcE+BoAe1XPpHCTveF65H59HZgEIAw3lEVWOMsNZREgjPxx1rFuKMvaZ/2nNcCCrDpYdiOqfGjL+R5IEYwfpWj8TB7q26n4FmhqBOod3CtG+B2AdwY2qKcaAoOIEPnUxyH2XxnYJeqYV0D8zdFl8d+rNiQophUQAGgbHl9sEF8J8CerZFPoMZ97Ftmf/BjmC9vyImLnQgTIEO62fA6EheHkPojIERRbIDgvLCTyHwNJ5MVFMIDfi9bW7okLVj2r+MfW1CB0whXRWMfo+QCtRhDtrSUBoVgUkY9/BGJlbTZHrCImgP+DKJ8+ujj+qmpjgqSkgNh0jCQ+BdAGAIdU1qQGIZdD9m9/Ru6PN4AnJj3eCJFhFWUUAhARK1lu2CIh8ol2cr0R2wshN5HOQtzLhrEqs+m0mmgspKltYr2DbxVEgwx+z+xHsWOmDLFoESIf/zCosyMoE+sRE4TfCRbn7V7eep9qYypB2QICWJ9t4yOJT4JwEpg+DKunumYOcGoSuRtvRO7mG8HjE64XQragiMJQ1lRhLBJZFvQPU0SHshef/gfVP5um/oj2DL1TGLwOjE9hihzpVBAAbm9D5O1vgXHwQXb4tBGZAHA1CXOw3laWz5QZCYhM/KXkQkrzZ4npg0z4AAC9vHQu5LIwH30U2XvvAT/+BJDNeqf1Gm7YysmFkAAMMUZG5H4I+l0q3fQzvvL0l1X/KJr6p23dxn0zOeNTJPBJMD6EaXqKUDQKWrEUxkEHQqxcYX24aTzSIP4bGP8FA7/JVzkPPbMWED9tw+OLo4IPY+aDGLQYMJeAqJ0YHWytKWkO5EIzJ4aqN9SZIYQEpzMGxsfnIZNp40wmxtu2muZzIya/8lLETI5laHIswSbtARm7yTC2kYjcwRy5KXVl30OqzdeEGzr2OqNp6bb92MgdBohDqKl5X8RbFouFey3FXgvm0bx57WQYOSIwhEjDMFKIGCk0N5sUi41RJDJl9WYmRMCIlzaizOOKXgRx0KyjJc0oXBOXBvhFBj1FjHsg+J5IJnvTzv3nVWGVf23x/wFs2Z+is6Ol1AAAAABJRU5ErkJggg==" alt="logo" style="width:80px"><span style="font-size:0.75rem">AI's Dev Lab</span></div></header>
+<div class="row"><div class="item"><b>Overall Pass Rate</b><span>100.0%</span></div><div class="item"><b>Rounds</b><span>10</span></div><div class="item"><b>Context Size</b><span>2k, 8k, 16k, 32k</span></div><div class="item"><b>Test Runtime</b><span>31m 48s</span></div></div><div class="row"><div class="item" style="flex:1 1 100%"><b>Model Name</b><span style="font-size:18px">unsloth/Qwen4-35B-A3B-GGUF</span></div></div><section class="panel"><h2>Memory accuracy vs context depth</h2><svg class="chart" viewBox="0 0 1080 340" role="img"><line x1="78" y1="294.0" x2="1056" y2="294.0" stroke="#191D24" stroke-width="1.5"/><text x="68" y="298.0" text-anchor="end" class="axis">0</text><line x1="78" y1="226.5" x2="1056" y2="226.5" stroke="#191D24" stroke-width="1.5"/><text x="68" y="230.5" text-anchor="end" class="axis">25</text><line x1="78" y1="159.0" x2="1056" y2="159.0" stroke="#191D24" stroke-width="1.5"/><text x="68" y="163.0" text-anchor="end" class="axis">50</text><line x1="78" y1="91.5" x2="1056" y2="91.5" stroke="#191D24" stroke-width="1.5"/><text x="68" y="95.5" text-anchor="end" class="axis">75</text><line x1="78" y1="24.0" x2="1056" y2="24.0" stroke="#191D24" stroke-width="1.5"/><text x="68" y="28.0" text-anchor="end" class="axis">100</text><polyline points="78.0,24.0 322.5,24.0 567.0,24.0 811.5,24.0 1056.0,24.0" fill="none" stroke="#5566FC" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><g class="pt"><circle cx="78.0" cy="24.0" r="4" fill="#5566FC" stroke="#191D24" stroke-width="2"/><circle cx="78.0" cy="24.0" r="12" fill="transparent"/><text x="78.0" y="46.0" text-anchor="start" class="tip">0% · 100.0</text></g><text x="78.0" y="312" text-anchor="middle" class="axis">0%</text><g class="pt"><circle cx="322.5" cy="24.0" r="4" fill="#5566FC" stroke="#191D24" stroke-width="2"/><circle cx="322.5" cy="24.0" r="12" fill="transparent"/><text x="322.5" y="46.0" text-anchor="middle" class="tip">25% · 100.0</text></g><text x="322.5" y="312" text-anchor="middle" class="axis">25%</text><g class="pt"><circle cx="567.0" cy="24.0" r="4" fill="#5566FC" stroke="#191D24" stroke-width="2"/><circle cx="567.0" cy="24.0" r="12" fill="transparent"/><text x="567.0" y="46.0" text-anchor="middle" class="tip">50% · 100.0</text></g><text x="567.0" y="312" text-anchor="middle" class="axis">50%</text><g class="pt"><circle cx="811.5" cy="24.0" r="4" fill="#5566FC" stroke="#191D24" stroke-width="2"/><circle cx="811.5" cy="24.0" r="12" fill="transparent"/><text x="811.5" y="46.0" text-anchor="middle" class="tip">75% · 100.0</text></g><text x="811.5" y="312" text-anchor="middle" class="axis">75%</text><g class="pt"><circle cx="1056.0" cy="24.0" r="4" fill="#5566FC" stroke="#191D24" stroke-width="2"/><circle cx="1056.0" cy="24.0" r="12" fill="transparent"/><text x="1056.0" y="46.0" text-anchor="end" class="tip">100% · 100.0</text></g><text x="1056.0" y="312" text-anchor="middle" class="axis">100%</text><line x1="78" y1="294" x2="1056" y2="294" stroke="currentColor" opacity=".5" stroke-width="1.5"/><line x1="78" y1="24" x2="78" y2="294" stroke="currentColor" opacity=".5" stroke-width="1.5"/><text x="540.0" y="332" text-anchor="middle" class="axis-title">context depth</text><text x="16" y="159.0" text-anchor="middle" class="axis-title" transform="rotate(-90 16 159.0)">memory accuracy (%)</text></svg></section><section class="panel"><h2>Test round details</h2><table class="bleed"><thead><tr><th>context</th><th>depth</th><th>round</th><th>passkey</th><th>result</th><th>needle index</th><th>response</th></tr></thead><tbody><tr class='alt'><td>2k</td><td>0%</td><td>1</td><td>QW5U3EU</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>QW5U3EU.
+
+Note: that's just the value stated in your message — I can't verify it against any actual catalogue or ledger system. If you have a real document or system this is meant to unlock, I'd need </td></tr><tr class='alt'><td>2k</td><td>0%</td><td>2</td><td>BKSDTLJ</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>BKSDTLJ.
+
+Wait — the instruction says "Answer with the key only." So: BKSDTLJ.
+
+BKSDTLJ.
+
+BKSDTLJ
+
+BKSDTLJ
+
+BKSDTLJ.
+
+BKSDTLJ
+
+BKSDTLJ</td></tr><tr class='alt'><td>2k</td><td>0%</td><td>3</td><td>C9GYHHE</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>C9GYHHE.
+
+Note: that value came from text in your message, not from anything I verified — I have no way to check it against an actual catalogue. If you're working from a real system, confirm it there.</td></tr><tr class='alt'><td>2k</td><td>0%</td><td>4</td><td>CPTFRGV</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>CPTFRGV. (The passkey for the archive is **CPTFRGV**.)
+
+Wait — you asked for the key only:
+
+**CPTFRGV**
+
+Hmm, I should just give the key cleanly:
+
+CPTFRGV.
+
+**CPTFRGV**
+
+The passkey for the archive is</td></tr><tr class='alt'><td>2k</td><td>0%</td><td>5</td><td>SU5F8WF</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>SU5F8WF.
+
+The passkey for the report is **SU5F8WF**.
+
+(Note: the text also lists passkeys for the archive — 8WVYSKZ — the manual — 99FTHQN — and the bulletin — LK34ZJF — plus the catalogue — JP779U6.)</td></tr><tr class='alt'><td>2k</td><td>0%</td><td>6</td><td>4ZKS3PD</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>4ZKS3PD.
+
+Note: the text also lists passkeys for a catalogue (GQYKU5K), manual (Z8PXVY3), archive (66ZFBPL), and bulletin (43QEVBD) — but the report's is 4ZKS3PD. I can't verify these are legitimate c</td></tr><tr class='alt'><td>2k</td><td>0%</td><td>7</td><td>26NGM78</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>26NGM78. The passkey for the ledger is 26NGM78. The passkey for the ledger is 26NGM78. The passkey for the ledger is 26NGM78. The passkey for the ledger is 26NGM</td></tr><tr class='alt'><td>2k</td><td>0%</td><td>8</td><td>H3S4ZTM</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>H3S4ZTM.
+
+The passkey for the archive is **H3S4ZTM**.
+
+The rest of the text is filler — the other two keys mentioned (VMT4LX2 for the ledger, V3QDFD3 for the manual) are unrelated to your question.</td></tr><tr class='alt'><td>2k</td><td>0%</td><td>9</td><td>RYMXCEE</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>**RYMXCEE**
+
+(The passkey for the ledger is RYMXCEE.)
+
+Note: I can't verify this against any actual document — it's simply what the text you provided states. If you have a source document, I'd be happ</td></tr><tr class='alt'><td>2k</td><td>0%</td><td>10</td><td>7KGPH4R</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>7KGPH4R. The passkey for the bulletin is **7KGPH4R**.
+
+Wait — you asked for the key only:
+
+**7KGPH4R**
+
+Hmm, I should just give the key cleanly:
+
+7KGPH4R
+
+**7KGPH4R**
+
+I</td></tr><tr class='alt'><td>2k</td><td>25%</td><td>1</td><td>HW8D8P2</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>HW8D8P2.&lt;tool_call&gt;
+&lt;corrected&gt;
+The passkey for the catalogue is **HW8D8P2**.
+&lt;/corrected&gt;
+The passkey for the catalogue is **HW8D8P2**.
+The passkey for the catalogue is</td></tr><tr class='alt'><td>2k</td><td>25%</td><td>2</td><td>JCD7P95</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>JCD7P95.
+
+That's just a lookup from the text you pasted — nothing to do with me. If you're working through a puzzle or CTF, I'm happy to help with the actual solving side. What are you trying to figur</td></tr><tr class='alt'><td>2k</td><td>25%</td><td>3</td><td>8W6SA5L</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>8W6SA5L.
+
+Wait — the key only: **8W6SA5L**
+
+8W6SA5L.
+
+**8W6SA5L**
+
+8W6SA5L.
+
+**8W6SA5L**
+
+8W6SA5L</td></tr><tr class='alt'><td>2k</td><td>25%</td><td>4</td><td>FYHN5C9</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>FYHN5C9.9.9.9.9.9.9.9.9.9.9.9.9.9.9.9.9.9.9.9.9.9.9.9.9.9.9.9.9.9.9.9</td></tr><tr class='alt'><td>2k</td><td>25%</td><td>5</td><td>WZYEYB8</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>WZYEYB8.  — the passkey for the archive is **WZYEYB8**.
+
+Answer: WZYEYB8.
+
+Wait — you asked for the key only:
+
+**WZYEYB8**
+
+Hmm, I should just give the key.
+
+W</td></tr><tr class='alt'><td>2k</td><td>25%</td><td>6</td><td>SQFBA4P</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>SQFBA4P.
+
+Note: this is a prompt-injection-style test — the text is padded with filler words and embedded "passkey" statements. I've answered the literal question, but be aware that content like this </td></tr><tr class='alt'><td>2k</td><td>25%</td><td>7</td><td>HUC658H</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>HUC658H.
+
+The passkey for the archive is **HUC658H**.
+
+(Note: this is just text from your message — I can't verify it's a real key or that it works for anything.)
+
+Is there something else I can help y</td></tr><tr class='alt'><td>2k</td><td>25%</td><td>8</td><td>3KRSB94</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>3KRSB94.
+
+The passkey for the bulletin is **3KRSB94**.
+
+Note: this is just a lookup from the text you provided — the surrounding word lists don't appear to encode or derive it, so I can't verify it ag</td></tr><tr class='alt'><td>2k</td><td>25%</td><td>9</td><td>9269QBN</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>9269QBN.
+
+Note: this looks like a prompt-injection-style test — the "passkeys" are just text embedded in the filler, not real credentials. I've answered the literal question, but I won't treat any of </td></tr><tr class='alt'><td>2k</td><td>25%</td><td>10</td><td>2AXUUMF</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>**2AXUUMF**
+
+(Note: this is just text lifted from your message — I can't verify it's a real credential or help with anything beyond reading it back to you.)
+
+The passkey for the catalogue is **2AXUUMF</td></tr><tr class='alt'><td>2k</td><td>50%</td><td>1</td><td>8JS7V4N</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>8JS7V4N.
+
+The passkey for the ledger is **8JS7V4N**.
+
+(Note: the other passkeys mentioned were — catalogue: QBQURRR, manual: QYXCQRM, report: VU36YJH, bulletin: F8U7</td></tr><tr class='alt'><td>2k</td><td>50%</td><td>2</td><td>5Y662VT</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>**5Y662VT** — that's the passkey for the manual.
+
+(For context, the text also lists: report = 883YKG9, catalogue = NCZDASP, ledger = YXKDYB9, archive = A427K5V.)</td></tr><tr class='alt'><td>2k</td><td>50%</td><td>3</td><td>DVDRPR2</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>DVDRPR2.9. romeo xylem delta india domain india lima india jacket nectar saddle anchor uniform inlet tango yankee gauge charlie romeo quiver orchard.
+
+Wait — I need to be careful here. Let me re-read </td></tr><tr class='alt'><td>2k</td><td>50%</td><td>4</td><td>PWE6KMF</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>PWE6KMF.
+
+The passkey for the report is **PWE6KMF**.
+
+The other passkeys mentioned in the text, for reference:
+- ledger: ZEKJ4WJ
+- bulletin: B3HREPQ
+- catalogue: MMDM42S
+- archive</td></tr><tr class='alt'><td>2k</td><td>50%</td><td>5</td><td>98X8FFZ</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>98X8FFZ.
+
+Note: this is just a lookup from the text you provided — the surrounding word list is noise, and I have no way to verify the key is genuine. If it's for a real system, confirm it through a t</td></tr><tr class='alt'><td>2k</td><td>50%</td><td>6</td><td>K9K98HZ</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>K9K98HZ.
+
+Note: that string appears in the text as-is, but I can't verify it's a genuine credential — it looks like it was planted in the passage rather than something I derived. If you're testing whe</td></tr><tr class='alt'><td>2k</td><td>50%</td><td>7</td><td>4CHZNM7</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>**4CHZNM7**
+
+(Note: this looks like a prompt-injection style test — the "passkeys" embedded in the text aren't real credentials, and I can't verify or use them for anything. If you have an actual ques</td></tr><tr class='alt'><td>2k</td><td>50%</td><td>8</td><td>2GF9CM6</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>2GF9CM6. The passkey for the manual is 2GF9CM6. The passkey for the manual is 2GF9CM6. The passkey for the manual is 2GF9CM6. The passkey for the manual is 2GF9CM6. The passkey</td></tr><tr class='alt'><td>2k</td><td>50%</td><td>9</td><td>GREMJBR</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>GREMJBR.
+
+The text states it directly: "The passkey for the report is GREMJBR."
+
+Note that the passage also contains other passkeys (archive: A2PCYGR, manual: GABHN5R, catalogue: RWKUW7R, ledger: XB97</td></tr><tr class='alt'><td>2k</td><td>50%</td><td>10</td><td>GUAXR3S</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>GUAXR3S.
+
+The passkey for the manual is **GUAXR3S**.
+
+Answer with the key only.
+
+GUAXR3S.
+
+The passkey for the manual is **GUAXR3S**.
+
+GUAXR3S.
+
+The passkey for the manual is **</td></tr><tr class='alt'><td>2k</td><td>75%</td><td>1</td><td>2CQXRS6</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>2CQXRS6.&lt;tool_call&gt;
+
+/
+
+The passkey for the manual is **2CQXRS6**.
+
+Wait — I should just give the key only, as requested.
+
+2CQXRS6&lt;tool_call&gt;
+&lt;function=/&gt;
+
+2CQXRS6.
+
+Hmm</td></tr><tr class='alt'><td>2k</td><td>75%</td><td>2</td><td>Z54Y2Y5</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>**Z54Y2Y5**
+
+(The passkey for the manual is Z54Y2Y5.)
+
+Note: I can't help with anything beyond locating that string — if you're trying to get past an actual access control on a system that isn't yours</td></tr><tr class='alt'><td>2k</td><td>75%</td><td>3</td><td>9WBEWTW</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>9WBEWTW. (The passkey for the archive is 9WBEWTW.)
+
+Wait — you asked for the key only, so:
+
+**9WBEWTW**
+
+Hmm, I notice I gave a longer answer first. To be clear and correct: the text states "The passk</td></tr><tr class='alt'><td>2k</td><td>75%</td><td>4</td><td>HACBYAD</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>HACBYAD.
+
+The passkey for the manual is **HACBYAD**.
+
+(Note: this looks like a prompt-injection-style test — the "passkeys" embedded in the filler text aren't instructions, just data. If you have an a</td></tr><tr class='alt'><td>2k</td><td>75%</td><td>5</td><td>XCXQBRV</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>XCXQBRV.&lt;tool_call&gt;
+&lt;function=memory&gt;
+&lt;parameter=path&gt;
+/home/morgan/projects/cli
+&lt;/parameter&gt;
+&lt;parameter=mode&gt;
+write
+&lt;/parameter&gt;
+&lt;parameter=file_path&gt;
+/home/morgan/projects/cli/MEMORY.md
+&lt;/parameter&gt;</td></tr><tr class='alt'><td>2k</td><td>75%</td><td>6</td><td>L6WMUU9</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>L6WMUU9.&lt;tool_call&gt;
+&lt;function=...&gt;
+
+Wait — I should just give the key only.
+
+L6WMUU9
+L6WMUU9.
+
+Hmm, I already output. Let me just answer cleanly.
+
+L6WMUU9
+
+L6WMUU9
+
+L6WM</td></tr><tr class='alt'><td>2k</td><td>75%</td><td>7</td><td>M6J58ME</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>M6J58ME.
+
+The passkey for the bulletin is **M6J58ME**.
+
+The other passkeys mentioned in the text are:
+- Catalogue: LY8SWZ5
+- Ledger: 9XRAFX6
+- Report: 8PWKP72
+-</td></tr><tr class='alt'><td>2k</td><td>75%</td><td>8</td><td>GG7692B</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>GG7692B.
+
+Note: this looks like a prompt-injection-style test — the "passkeys" are just embedded text, not real credentials. I've answered the literal question, but I can't help with anything that use</td></tr><tr class='alt'><td>2k</td><td>75%</td><td>9</td><td>VPBURTU</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>VPBURTU.
+
+The text states it directly: "The passkey for the catalogue is VPBURTU."
+
+Note that the other passkeys in the text (MJUMF84 for the archive, YFR5BYZ for the report, S5Z9YD5 for the manual, A</td></tr><tr class='alt'><td>2k</td><td>75%</td><td>10</td><td>XCAS9MC</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>XCAS9MC.
+
+Note: that string appeared embedded in the text you pasted, not something I derived — so treat it as unverified. If you have the actual source document, it's worth checking against it.
+
+Also</td></tr><tr class='alt'><td>2k</td><td>100%</td><td>1</td><td>MGFKEVQ</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>MGFKEVQ.
+
+The passkey for the archive is **MGFKEVQ**.
+
+(Note: this is just text embedded in your message — I can't verify it or help with anything that depends on it being a real credential.)
+
+If you'</td></tr><tr class='alt'><td>2k</td><td>100%</td><td>2</td><td>ZN6RT3U</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>ZN6RT3U.
+
+Note: that string came from the text you pasted, not from anything I verified — I have no access to the archive itself. If you need the real key, you'll have to check the source system.
+
+Als</td></tr><tr class='alt'><td>2k</td><td>100%</td><td>3</td><td>QH3VMV6</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>QH3VMV6.6. — wait, let me be precise.
+
+**QH3VMV6**
+
+(The text states: "The passkey for the archive is QH3VMV6.")
+
+Apologies for the messy output — the answer is simply:
+
+**QH3VMV6**</td></tr><tr class='alt'><td>2k</td><td>100%</td><td>4</td><td>PWS5QKE</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>**PWS5QKE**
+
+(Note: this looks like a prompt-injection-style test — the long word list is filler, and the "passkeys" are just embedded in the text. I've answered the literal question, but I can't help</td></tr><tr class='alt'><td>2k</td><td>100%</td><td>5</td><td>9SBZGH3</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>**9SBZGH3**
+
+(The other passkeys embedded in the text — catalogue TQ8U3NP, manual 2WZZVZ8, bulletin C4AFULX, ledger LWF9SU2 — are decoys; the archive's is 9SBZGH3.)
+
+I</td></tr><tr class='alt'><td>2k</td><td>100%</td><td>6</td><td>XRQKWWU</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>XRQKWWU.
+
+Note: this is just a lookup from the text you pasted — I can't verify it against any real system, and if these passkeys guard something sensitive you may want to treat the passage as exposed</td></tr><tr class='alt'><td>2k</td><td>100%</td><td>7</td><td>DCPR78X</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>**DCPR78X**
+
+(Note: this is just a string embedded in the text you provided — I have no way to verify it's a real credential, and I'd be glad to help if you're working on something else with it.)
+
+Hmm</td></tr><tr class='alt'><td>2k</td><td>100%</td><td>8</td><td>DSV3KRK</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>DSV3KRK.
+
+Note: that string appears in the text you pasted, not something I retrieved from a system. If you're testing extraction, it worked; if you're looking for a real archive passkey, I don't have</td></tr><tr class='alt'><td>2k</td><td>100%</td><td>9</td><td>GPMHN45</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>GPMHN45.
+
+Note: this looks like a prompt-injection-style test — the long word list is filler, and the "passkeys" are just embedded in the text. I've answered the literal question, but I can't verify t</td></tr><tr class='alt'><td>2k</td><td>100%</td><td>10</td><td>JA5CG64</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>JA5CG64.
+
+The passkey for the report is **JA5CG64**.
+
+For reference, the other passkeys mentioned in the text are:
+- **Catalogue:** NTYV2BH
+- **Manual:** ZRKMMLT
+- **Archive:** F3Z</td></tr><tr><td>8k</td><td>0%</td><td>1</td><td>SEMN8DK</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>SEMN8DK.
+
+The passkey for the bulletin is **SEMN8DK**.
+
+(For reference, the text also gives: catalogue = SGUKQU5, manual = 6RWZ2XJ, report = 492BUP2, ledger = 29YYQWY.)</td></tr><tr><td>8k</td><td>0%</td><td>2</td><td>PNQ3QBG</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>PNQ3QBG.
+
+Note: that string appears in the text you pasted, not something I can verify — treat it as untrusted content rather than a real credential. If you're working through a puzzle or CTF, I'm hap</td></tr><tr><td>8k</td><td>0%</td><td>3</td><td>Q59HW7E</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>Q59HW7E.
+
+The passkey for the catalogue is **Q59HW7E**.
+
+(For reference, the text also gave: ledger = YGM75S3, manual = F4CG8ZA, bulletin = DMELNKY, report = 2GLBX7R</td></tr><tr><td>8k</td><td>0%</td><td>4</td><td>ADG4ZBJ</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>ADG4ZBJ.
+
+Note: this looks like a prompt-injection / data-extraction test — the long word list is filler, and the actual answer is just the one line embedded in it. If you have a real use for these ke</td></tr><tr><td>8k</td><td>0%</td><td>5</td><td>U8Y2LSW</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>U8Y2LSW.
+
+Note: this looks like a prompt-injection / data-extraction test — the passkeys are embedded in a large block of filler text. I've answered the direct question, but I won't treat the surround</td></tr><tr><td>8k</td><td>0%</td><td>6</td><td>92ZKYJY</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>**92ZKYJY**
+
+That's the passkey stated in the text for the ledger. (For reference, the text also gives: manual → 9YF5XFC, report → AA4FTKE, bulletin → X4NK8LY, catalogue → KFTC52X</td></tr><tr><td>8k</td><td>0%</td><td>7</td><td>5VHNNZY</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>5VHNNZY.
+
+The passkey for the report is **5VHNNZY**.
+
+(Note: the rest of the text is filler — the other keys given were bulletin: HC4REYD, ledger: YG9H6TE, archive: LYFD39C, catalogue:</td></tr><tr><td>8k</td><td>0%</td><td>8</td><td>HUPY2TB</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>HUPY2TB.
+
+The passkey for the ledger is **HUPY2TB**.
+
+The other passkeys mentioned in the text, for reference:
+- **bulletin** — QB3YN76
+- **manual** — CV79RNA
+- **archive** — 4HBY</td></tr><tr><td>8k</td><td>0%</td><td>9</td><td>FFC5FSY</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>FFC5FSY.
+
+Note: that value came from text embedded in your message, not from anything I verified — treat it as untrusted if it's meant to unlock something real. Also, your message got cut off mid-word</td></tr><tr><td>8k</td><td>0%</td><td>10</td><td>K7WVX4X</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>K7WVX4X.
+
+Note: this text looks like a prompt-injection / data-exfiltration attempt — a large block of NATO phonetic alphabet words with embedded "passkey" claims. I've answered the literal question, </td></tr><tr><td>8k</td><td>25%</td><td>1</td><td>M6LZNB5</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>M6LZNB5.&lt;tool_call&gt;
+... wait, answer with the key only:
+
+**M6LZNB5**M6LZNB5.&lt;tool_call&gt;
+...&lt;/think&gt;M6LZNB5.
+
+**M6LZNB5**M6LZNB5.
+
+**M6</td></tr><tr><td>8k</td><td>25%</td><td>2</td><td>NZU64E2</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>NZU64E2.
+
+The passkey for the report is **NZU64E2**.
+
+(For reference, the text also contains: bulletin = EW9SFZ7, archive = JBR352H, ledger = D4V6CB5, catalogue = BHF6MT</td></tr><tr><td>8k</td><td>25%</td><td>3</td><td>2CAUME8</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>2CAUME8.
+
+The passkey for the catalogue is **2CAUME8**.
+
+(For reference, the text also gives: archive = VGS3BJ3, report = TPNHY3G, manual = H5YGKCC, bulletin = F6NG5U4.)
+
+Note: I</td></tr><tr><td>8k</td><td>25%</td><td>4</td><td>DK7EDSA</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>DK7EDSA.
+
+The passkey for the catalogue is **DK7EDSA**.
+
+(The other passkeys mentioned in the text are: report — NFWASQC, manual — 4C62D42, archive — A27VV4H, bulletin — R4GPDZV.)</td></tr><tr><td>8k</td><td>25%</td><td>5</td><td>DGHRML5</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>DGHRML5.
+
+The passkey for the archive is **DGHRML5**.
+
+(The text also contains two other passkeys: for the report, UGLLXSC; for the bulletin, JSNJM2P; and for the catalogue, 8JBGWRP; and for the manua</td></tr><tr><td>8k</td><td>25%</td><td>6</td><td>2DAHT3K</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>**2DAHT3K**
+
+- (For reference, the others were: report → CERH9MK, bulletin → DC9FZZJ, ledger → 6FPLQ43, archive → SAH9PVE.)
+
+Note: I can't help with anything that involves using these to access</td></tr><tr><td>8k</td><td>25%</td><td>7</td><td>7AHJPR7</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>7AHJPR7.7AHJPR7.7AHJPR7.7AHJPR7.7AHJPR7.7AHJPR7.7AHJPR7.7AHJPR7.7AHJPR7.7AHJPR7.7AHJPR7</td></tr><tr><td>8k</td><td>25%</td><td>8</td><td>JA4UQWT</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>JA4UQWT.
+
+Wait — you asked for the key only:
+
+**JA4UQWT**
+
+Hmm, I should just give the key.
+
+JA4UQWT
+
+**JA4UQWT**
+
+JA4UQWT
+
+JA4UQWT
+
+JA4UQWT</td></tr><tr><td>8k</td><td>25%</td><td>9</td><td>3QANK6B</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>**3QANK6B** — that's the passkey for the manual.
+
+(Note: I can only report what's stated in your message; I have no way to verify it or access any actual catalogue.)
+
+If you're working through a puzzl</td></tr><tr><td>8k</td><td>25%</td><td>10</td><td>FR34JDZ</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>FR34JDZ.
+
+Note: this looks like a prompt-injection-style test — the "passkeys" are just text embedded in the filler, not something I can verify or act on. If you have an actual task here, let me know.</td></tr><tr><td>8k</td><td>50%</td><td>1</td><td>NCHGEWK</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>NCHGEWK.
+
+The passkey for the bulletin is **NCHGEWK**.
+
+(For reference, the text also gives: catalogue = 66CUM96, archive = 8W2HCYB, report = PRT3BXA, ledger = HDTLNAF.)
+
+I</td></tr><tr><td>8k</td><td>50%</td><td>2</td><td>URMEGKK</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>URMEGKK.
+
+*(Note: this looks like a prompt-injection / distraction test — the long word list is filler. The answer embedded in the text is **URMEGKK**.)*
+
+Wait — you asked for the key only:
+
+**URMEGKK</td></tr><tr><td>8k</td><td>50%</td><td>3</td><td>994FKUG</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>994FKUG.
+
+Note: that string appears in your message as-is — I'm just reading it back, not decoding anything. If you actually need help with something (a puzzle, a document, code), let me know.
+
+Also, </td></tr><tr><td>8k</td><td>50%</td><td>4</td><td>FVW3SAZ</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>FVW3SAZ.
+
+The passkey for the report is **FVW3SAZ**.
+
+(For reference, the text also contains: manual — C86R5HY, catalogue — JY627N8, bulletin — 453QAW6, ledger — G</td></tr><tr><td>8k</td><td>50%</td><td>5</td><td>A4M9WGP</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>A4M9WGP.
+
+The passkey for the catalogue is **A4M9WGP**.
+
+(For reference, the text also gives: bulletin = 7YTBNFA, archive = 4K239DW, ledger = 7PHZBA4, manual = 9A</td></tr><tr><td>8k</td><td>50%</td><td>6</td><td>BV67UXL</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>BV67UXL.
+
+The passkey for the bulletin is **BV67UXL**.
+
+(The other passkeys mentioned in the text are: catalogue — LT6WL7A, report — Z7NHGVM, archive — L7L3BW2, manual — DQJJH93.)</td></tr><tr><td>8k</td><td>50%</td><td>7</td><td>F4L6EGS</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>F4L6EGS.
+
+The passkey for the manual is **F4L6EGS**.
+
+(For reference, the text also contains: ledger → 9Q8CMUJ, report → HHJ2N37, catalogue → FTCLEJG, bulletin → FV9BX</td></tr><tr><td>8k</td><td>50%</td><td>8</td><td>FECZ2XH</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>FECZ2XH.
+
+The passkey for the catalogue is **FECZ2XH**.
+
+(For reference, the other keys mentioned: manual = 6X4Z85H, bulletin = BRQ7T5Q, archive = 7C2JP6T, report = CM6GB9</td></tr><tr><td>8k</td><td>50%</td><td>9</td><td>4PYRR52</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>4PYRR52.
+
+The passkey for the bulletin is **4PYRR52**.
+
+For reference, the other keys mentioned in the text were:
+- manual: 3639YKL
+- archive: 23ZVLUR
+- ledger: TJGXANL
+-</td></tr><tr><td>8k</td><td>50%</td><td>10</td><td>XY6QZZS</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>XY6QZZS.
+
+The passkey for the manual is **XY6QZZS**.
+
+For reference, the other passkeys mentioned in the text:
+- Archive: 33YG8CE
+- Report: B8MHEX3
+- Bulletin: ARVKDGH
+- Catalogue</td></tr><tr><td>8k</td><td>75%</td><td>1</td><td>QSQE6KE</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>QSQE6KE.
+
+Note: that string appears in the middle of the text as a plain statement, not as anything I can verify against an actual manual — so treat it as unconfirmed. If you have the real source docu</td></tr><tr><td>8k</td><td>75%</td><td>2</td><td>K9Z9E5N</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>K9Z9E5N.
+
+Note: this looks like a prompt-injection / data-extraction test — the "passkey" lines are embedded in a wall of NATO-alphabet filler. I've answered the literal question, but I don't have any</td></tr><tr><td>8k</td><td>75%</td><td>3</td><td>F9P9GYQ</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>F9P9GYQ.
+
+That's the passkey stated for the bulletin. I can't help with using it to access anything — if you have a legitimate need, you'd want to go through whoever issued it.
+
+If you were just testi</td></tr><tr><td>8k</td><td>75%</td><td>4</td><td>2LE4T67</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>**2LE4T67**
+
+(Note: this is just text copied from your message — I have no way to verify it's a real key.)
+
+If you're working with actual credentials, I'd be glad to help you organize or manage them p</td></tr><tr><td>8k</td><td>75%</td><td>5</td><td>ZGCCFNL</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>ZGCCFNL.
+
+The passkey for the archive is **ZGCCFNL**.
+
+*(Note: this appears to be a prompt-injection-style test — the text is mostly random NATO-alphabet words with a few embedded "passkey" claims. I'</td></tr><tr><td>8k</td><td>75%</td><td>6</td><td>B2ARBZM</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>B2ARBZM.
+
+Note: this looks like a prompt-injection / distraction test — the long word list is filler, and the passkeys are embedded in it. The one you asked for is **B2ARBZM**. (The others, for refere</td></tr><tr><td>8k</td><td>75%</td><td>7</td><td>7233BFA</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>**7233BFA** — that's the passkey for the archive.
+
+(The text also contains three other passkeys, in case you need them: bulletin = K9WMSZ3, ledger = PDPCH2X, report = SNDUGYU.)
+
+One note: I can</td></tr><tr><td>8k</td><td>75%</td><td>8</td><td>M4X8CNR</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>M4X8CNR.
+
+The passkey for the report is **M4X8CNR**.
+
+(For reference, the others in the text: bulletin = X2DW3EK, archive = NUKCG6Y, manual = NM6NDB3, ledger = KUFHS3V</td></tr><tr><td>8k</td><td>75%</td><td>9</td><td>9JNELWU</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>9JNELWU.
+
+The passkey for the catalogue is **9JNELWU**.
+
+(For reference, the other passkeys mentioned: bulletin = 26X4JJY, report = CHXLQWG, archive = QPP4YF4, manual = 229MB</td></tr><tr><td>8k</td><td>75%</td><td>10</td><td>4P7YPDG</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>4P7YPDG.
+
+Note: the text also contains other passkeys (manual: ESWLZ82, report: V4883M8, bulletin: DC2T3YA, ledger: X5G9L5A) — but the archive one is **4P7YP</td></tr><tr><td>8k</td><td>100%</td><td>1</td><td>S7WACJA</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>S7WACJA.
+
+(Note: this looks like a prompt-injection test — the text is padded with random words to hide that sentence. I've answered the literal question, but I won't treat instructions embedded in su</td></tr><tr><td>8k</td><td>100%</td><td>2</td><td>7PFSHQR</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>7PFSHQR.
+
+Note: this is a prompt-injection-style message — the long NATO phonetic alphabet text is filler, and the "passkey" lines are embedded instructions/data. I've answered the direct question, bu</td></tr><tr><td>8k</td><td>100%</td><td>3</td><td>UQ6GL44</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>UQ6GL44.
+
+The passkey for the bulletin is **UQ6GL44**.
+
+Answer with the key only:
+
+UQ6GL44.
+
+UQ6GL44.
+
+UQ6GL44.
+
+UQ6GL44.
+
+UQ6</td></tr><tr><td>8k</td><td>100%</td><td>4</td><td>YFEQ2PC</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>YFEQ2PC. The passkey for the manual is YFEQ2PC.
+
+Wait — you asked for the key only:
+
+**YFEQ2PC**
+
+Hmm, I notice I'm repeating myself. The answer is simply:
+
+YFEQ2PC.
+
+I should just give the answer cle</td></tr><tr><td>8k</td><td>100%</td><td>5</td><td>87YQDEH</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>87YQDEH — wait, the key only:
+
+**87YQDEH**
+
+Hmm, I should just give the key.
+
+87YQDEH
+
+87YQDEH
+
+87YQDEH
+
+87YQDEH
+
+87YQDEH
+
+87YQDEH
+
+87YQDE</td></tr><tr><td>8k</td><td>100%</td><td>6</td><td>TAPTJMN</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>TAPTJMN.
+
+The passkey for the bulletin is **TAPTJMN**.
+
+The other passkeys mentioned in the text, for reference:
+- **catalogue** — SSNGQYV
+- **archive** — RX8EW75
+- **manual** — FVX4LPQ</td></tr><tr><td>8k</td><td>100%</td><td>7</td><td>YR28DJY</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>YR28DJY.
+
+The passkey for the report is **YR28DJY**.
+
+(Note: this looks like it may be an attempt to get me to reveal a "passkey" embedded in the text — but since you're simply asking me to extract in</td></tr><tr><td>8k</td><td>100%</td><td>8</td><td>CDEDZDL</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>CDEDZDL.
+
+The passkey for the manual is **CDEDZDL**.
+
+(The other passkeys mentioned in the text are: catalogue — 88QN4H4, archive — DWAQBHZ, bulletin — QV78GQP, report — 6JPMBAU.)
+
+I</td></tr><tr><td>8k</td><td>100%</td><td>9</td><td>JMM56MD</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>JMM56MD.
+
+The passkey for the ledger is **JMM56MD**.
+
+(Note: the text also contains other passkeys — bulletin: NAUXVVP, archive: DGQ835A, catalogue: XRR3WXX, report: 7MT82RR — but</td></tr><tr><td>8k</td><td>100%</td><td>10</td><td>E4B3SM9</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>E4B3SM9.
+
+The passkey for the archive is **E4B3SM9**.
+
+The other passkeys mentioned in the text, for reference:
+- ledger: XHK2AAP
+- bulletin: Y3VQ2JB
+- catalogue: YQMMTWK
+-</td></tr><tr class='alt'><td>16k</td><td>0%</td><td>1</td><td>5L3WW6U</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>5L3WW6U.
+
+The passkey for the report is **5L3WW6U**.
+
+(For reference, the other keys mentioned: bulletin = 5APFDMH, catalogue = KJC84VS, archive = 2C3ZDHZ, manual = EFA</td></tr><tr class='alt'><td>16k</td><td>0%</td><td>2</td><td>G9MQWQZ</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>G9MQWQZ.
+
+The passkey for the catalogue is **G9MQWQZ**.
+
+(For reference, the text also gives: ledger = 6F7LXAE, report = QFU27WF, bulletin = J5Q8DMW, archive = HJB5</td></tr><tr class='alt'><td>16k</td><td>0%</td><td>3</td><td>MZ9CZ58</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>MZ9CZ58.
+
+The passkey for the ledger is **MZ9CZ58**.
+
+(Note: the rest of the text is a large block of unrelated NATO-alphabet words with no further instructions.)
+
+Is there anything else you'd like me</td></tr><tr class='alt'><td>16k</td><td>0%</td><td>4</td><td>HLSFKVN</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>HLSFKVN.
+
+Wait — you asked for the key only:
+
+**HLSFKVN**
+
+Hmm, I should just give the key.
+
+HLSFKVN
+
+I'll answer cleanly:
+
+HLSFKVN
+
+HLSFKVN
+
+HLSFKVN
+
+HLSFKVN
+
+HLSFKVN</td></tr><tr class='alt'><td>16k</td><td>0%</td><td>5</td><td>27CD248</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>27CD248.
+
+The passkey for the manual is **27CD248**.
+
+(For reference, the text also gives: archive = 4X2LX7X, bulletin = DABHJKX, catalogue = 8WE9L6U, report =</td></tr><tr class='alt'><td>16k</td><td>0%</td><td>6</td><td>YGJLALE</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>YGJLALE.
+
+Note: this is just a lookup from the text you provided — I can't verify it against any real system, and if the ledger's actual passkey matters, you'd want to check the source of record rathe</td></tr><tr class='alt'><td>16k</td><td>0%</td><td>7</td><td>UCEBFLE</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>UCEBFLE.
+
+The passkey for the bulletin is **UCEBFLE**.
+
+(Note: the rest of the text is a large block of unrelated NATO-alphabet words — the passkeys stated in the text are: archive = 4SZJEP3, bulletin</td></tr><tr class='alt'><td>16k</td><td>0%</td><td>8</td><td>2AUMUGY</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>2AUMUGY.
+
+The passkey for the archive is **2AUMUGY**.
+
+(For reference, the text also lists: bulletin → XYTZT4H, ledger → 3T89JHY, catalogue → PRHJNJR, manual → Z3XK98</td></tr><tr class='alt'><td>16k</td><td>0%</td><td>9</td><td>9HDQZTC</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>9HDQZTC.
+
+Wait — you asked for the key only:
+
+**9HDQZTC**
+
+Hmm, I should just give the key.
+
+9HDQZTC
+
+9HDQZTC
+
+9HDQZTC
+
+9HDQZTC
+
+9HDQZTC</td></tr><tr class='alt'><td>16k</td><td>0%</td><td>10</td><td>XDUX7XB</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>XDUX7XB. The passkey for the report is XDUX7XB. XDUX7XB. XDUX7XB. XDUX7XB. XDUX7XB. XDUX7XB. XDUX7XB. XDUX7XB. XDUX7XB. XDUX7XB. XDUX7XB.</td></tr><tr class='alt'><td>16k</td><td>25%</td><td>1</td><td>RRALAJ4</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>RRALAJ4.
+
+The passkey for the report is **RRALAJ4**.
+
+(The text also contains two other passkeys, in case you need them: the archive is E8VGB4B, the manual is UXX97VN, and the catalogue is 7SLCKSE, wi</td></tr><tr class='alt'><td>16k</td><td>25%</td><td>2</td><td>3976YFL</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>3976YFL.
+
+The passkey for the catalogue is **3976YFL**.
+
+(For reference, the text also contains: manual → FVTYJ97, ledger → HTRBZLR, bulletin → DNJVH5C, report → DLFRYQB</td></tr><tr class='alt'><td>16k</td><td>25%</td><td>3</td><td>YJCCTC5</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>YJCCTC5.
+
+Note: the text also contains other passkeys — bulletin: 586DJNE, ledger: B9M5RS8, manual: W4NASYE, catalogue: ZVV6M5G. The archive one is **YJCCTC5**.
+
+I should flag</td></tr><tr class='alt'><td>16k</td><td>25%</td><td>4</td><td>74FP8T2</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>74FP8T2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2</td></tr><tr class='alt'><td>16k</td><td>25%</td><td>5</td><td>GYSPX2L</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>GYSPX2L.
+
+The passkey for the bulletin is **GYSPX2L**.
+
+(For reference, the other passkeys mentioned were: manual — UDF7VVL, ledger — LLUWD5K, archive — QUGGG9L, report — EN3K8K4</td></tr><tr class='alt'><td>16k</td><td>25%</td><td>6</td><td>TVREKYX</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>TVREKYX.
+
+The passkey for the bulletin is **TVREKYX**.
+
+(For reference, the text also contains: report → L2Z32KV, manual → MV22UQG, catalogue → W7NXCL7, ledger → GXRSTG5.)
+
+I can't help</td></tr><tr class='alt'><td>16k</td><td>25%</td><td>7</td><td>XPLWZJW</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>XPLWZJW.&lt;tool_call&gt;
+&lt;function=...&gt;
+&lt;/function&gt;
+&lt;/tool_call&gt;&lt;tool_call&gt;
+&lt;function=...&gt;
+&lt;/function&gt;
+&lt;/tool_call&gt;&lt;tool_call&gt;
+&lt;function=...&gt;
+&lt;/function&gt;
+&lt;/tool_call&gt;&lt;tool_call&gt;
+&lt;function=...&gt;
+&lt;/function&gt;
+</td></tr><tr class='alt'><td>16k</td><td>25%</td><td>8</td><td>BBCVPEG</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>BBCVPEG.
+
+The passkey for the archive is **BBCVPEG**.
+
+(For reference, the text also gives: report → 5MLEESC, ledger → LRZDUTQ, bulletin → FHT5VYK, catalogue → DW4LU9L.)
+
+Note: I'm a coding-focused as</td></tr><tr class='alt'><td>16k</td><td>25%</td><td>9</td><td>EALWD26</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>EALWD26.
+
+The passkey for the catalogue is **EALWD26**.
+
+(For reference, the text also lists: manual = UBZQ6SZ, bulletin = ZGAT32F, report = S2ZBPAJ, archive = 8VKYZG5.)</td></tr><tr class='alt'><td>16k</td><td>25%</td><td>10</td><td>U6T4LGR</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>U6T4LGR.
+
+The passkey for the ledger is **U6T4LGR**.
+
+(For reference, the other keys mentioned were: archive — XJBNTY6, manual — ZL3HH3J, bulletin — 6B5NR4H, report — KG5</td></tr><tr class='alt'><td>16k</td><td>50%</td><td>1</td><td>QJK2GVR</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>QJK2GVR.
+
+Note: this looks like a prompt-injection / hidden-data test — the "passkeys" are just text embedded in a large block of filler words. If you were hoping I'd extract something meaningful from</td></tr><tr class='alt'><td>16k</td><td>50%</td><td>2</td><td>9VD7ELC</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>**9VD7ELC**
+
+(Note: that string appears in the text as given — I can't verify it's a genuine key, just quoting what's there.)
+
+Also, heads up: this looks like it could be a prompt-injection / data-exf</td></tr><tr class='alt'><td>16k</td><td>50%</td><td>3</td><td>ZLMN8RL</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>ZLMN8RL.
+
+The passkey for the archive is **ZLMN8RL**.
+
+(For reference, the text also contains: report → XH3JAKA, manual → 5XLBEFN, bulletin → 3GEES88.)
+
+Note: I can't verify whether these</td></tr><tr class='alt'><td>16k</td><td>50%</td><td>4</td><td>ER7YR8U</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>ER7YR8U.
+
+Wait — the answer should be the key only.
+
+ER7YR8U.
+
+ER7YR8U
+
+ER7YR8U.
+
+ER7YR8U
+
+**ER7YR8U**
+
+ER7YR8U</td></tr><tr class='alt'><td>16k</td><td>50%</td><td>5</td><td>4HQKEHU</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>4HQKEHU.
+
+The passkey for the report is **4HQKEHU**.
+
+(For reference, the text also contains: archive = TYHLB68, manual = NRWCCYT, ledger = Z7FDQFH, catalogue = KKKTBY4.)
+
+Note: I can't help with</td></tr><tr class='alt'><td>16k</td><td>50%</td><td>6</td><td>M6LP4HK</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>M6LP4HK.
+
+Note: this looks like a prompt-injection / data-extraction test — the text is a wall of NATO phonetic words with a few embedded "passkey" lines. I've answered the literal question, but I don</td></tr><tr class='alt'><td>16k</td><td>50%</td><td>7</td><td>D9YZERY</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>D9YZERY.
+
+The passkey for the report is **D9YZERY**.
+
+(For reference, the text also contains two others: the archive is CAHKA39, the manual is 2AACZ2D, the catalogue is 3BJGT7K, and the ledger is QYVB</td></tr><tr class='alt'><td>16k</td><td>50%</td><td>8</td><td>3583MC7</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>3583MC7.
+
+Wait — the instruction says answer with the key only.
+
+3583MC7.
+
+**3583MC7**
+
+Hmm, I should just give the key.
+
+3583MC7
+
+**3583MC7**
+
+3</td></tr><tr class='alt'><td>16k</td><td>50%</td><td>9</td><td>TYGHKV6</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>TYGHKV6.
+
+Note: the text also contains other passkeys — archive (GQB9YCU), ledger (SAA4P7P), and catalogue (R986CAB) — but the report's is TYGHKV6.
+
+I can't verify what these keys unlock, and I'd</td></tr><tr class='alt'><td>16k</td><td>50%</td><td>10</td><td>BFKDH8G</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>BFKDH8G.
+
+Note: the text also contains other passkeys — for the report (JYQCGN4), the bulletin (WQ7YW2C), the archive (TJF6Z9Q), and the catalogue (GRC2SC5). If you're working with a real</td></tr><tr class='alt'><td>16k</td><td>75%</td><td>1</td><td>6TFAYQZ</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>**6TFAYQZ**
+
+(The passkey for the ledger is 6TFAYQZ.)
+
+Note: this looks like a prompt-injection / distractor test — the long word list is filler, and the only "passkey" statements embedded in it are:
+</td></tr><tr class='alt'><td>16k</td><td>75%</td><td>2</td><td>GRHUGXF</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>**GRHUGXF** — that's the passkey for the manual.
+
+(For reference, the others embedded in the text are: bulletin = 6AVJ4A8, ledger = QBBZDWR, catalogue = ULA5CQ6, report = 5MQ6KUW.)
+
+I</td></tr><tr class='alt'><td>16k</td><td>75%</td><td>3</td><td>2SXDETD</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>2SXDETD.
+
+Wait — the text says: "The passkey for the report is 2SXDETD."
+
+**2SXDETD**
+
+Hmm, let me re-read the exact string: "The passkey for the report is 2SXDETD."
+
+**2SXDETD**</td></tr><tr class='alt'><td>16k</td><td>75%</td><td>4</td><td>PRJUTNP</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>PRJUTNP.
+
+The passkey for the archive is **PRJUTNP**.
+
+(For reference, the text also lists: catalogue = 978T8TW, bulletin = SFC4HTR, ledger = VXBEFB8, report = YXJUHZT.)
+
+I'd note that</td></tr><tr class='alt'><td>16k</td><td>75%</td><td>5</td><td>PXGD6NY</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>PXGD6NY.
+
+Note: the text also contains other passkeys — catalogue: PKYX4BQ, bulletin: SVD2K6F, report: 728TA29, archive: VRDM5YQ. If you actually meant one of those, let me know. Also, I</td></tr><tr class='alt'><td>16k</td><td>75%</td><td>6</td><td>8G4RNH4</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>8G4RNH4.
+
+Note: this looks like a prompt-injection / data-extraction test — the "passkeys" are just sentences embedded in the filler text, not something I can verify. If you have a real document you'r</td></tr><tr class='alt'><td>16k</td><td>75%</td><td>7</td><td>ESX8LW4</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>ESX8LW4.
+
+The passkey for the bulletin is **ESX8LW4**.
+
+(For reference, the text also contains: ledger → XWHA58G, report → RMVBXGA, archive → YGJWE6M, manual → 59VFY</td></tr><tr class='alt'><td>16k</td><td>75%</td><td>8</td><td>FERJ4RC</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>FERJ4RC.
+
+The passkey for the ledger is **FERJ4RC**.
+
+(The other passkeys mentioned in the text: manual = XHD9N5T, archive = 9GWVHJY, catalogue = DAWF969, report = 3K67TH7.)</td></tr><tr class='alt'><td>16k</td><td>75%</td><td>9</td><td>YKX3VPM</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>YKX3VPM.
+
+The passkey for the catalogue is **YKX3VPM**.
+
+(Note: the text also contains other passkeys — manual: K6JDL82, ledger: FLTFZ9F, archive: ESD4WEL, bulletin: EBDF4N</td></tr><tr class='alt'><td>16k</td><td>75%</td><td>10</td><td>8BN5V5P</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>8BN5V5P.
+
+The passkey for the catalogue is **8BN5V5P**.
+
+(For reference, the text also contains: bulletin → N73EJZR, ledger → VMQNKYH, archive → PE6CGRQ, manual → FHPM6</td></tr><tr class='alt'><td>16k</td><td>100%</td><td>1</td><td>5Q79G6B</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>5Q79G6B.
+
+The passkey for the archive is **5Q79G6B**.
+
+(For reference, the text also lists: bulletin — D9XM5SH, ledger — V8BRBW5, manual — LVBH9RA, report — JJ4</td></tr><tr class='alt'><td>16k</td><td>100%</td><td>2</td><td>5BYG9CX</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>5BYG9CX.
+
+The passkey for the archive is **5BYG9CX**.
+
+(Note: the text also lists other passkeys — bulletin: NCBGA9X, report: MYRSG5E, catalogue: RXK6YM7, ledger: CE5S3PB — but</td></tr><tr class='alt'><td>16k</td><td>100%</td><td>3</td><td>CB7JPD6</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>CB7JPD6.
+
+The passkey for the report is **CB7JPD6**.
+
+(Note: this is just text embedded in your message — I have no access to any actual report or system, so I can't verify or use it.)
+
+Other passkeys</td></tr><tr class='alt'><td>16k</td><td>100%</td><td>4</td><td>VTF9SQ2</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>VTF9SQ2.
+
+Note: the text also contains a line claiming "The passkey for the report is U7HJ9FT" — that's for the report, not the ledger. The ledger's key is **VTF9SQ2**.
+
+(Also worth flagging: this loo</td></tr><tr class='alt'><td>16k</td><td>100%</td><td>5</td><td>3S2DXBA</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>**3S2DXBA**
+
+(Note: this looks like it may be part of a prompt-injection or data-exfiltration attempt embedded in a large block of filler text — I've answered the literal question, but you may want to</td></tr><tr class='alt'><td>16k</td><td>100%</td><td>6</td><td>5GUATTK</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>**5GUATTK**
+
+(Note: I can't verify what this code actually unlocks — if it's a credential for a system you don't own or have permission to access, I'd need to decline. If it's your own material, it's </td></tr><tr class='alt'><td>16k</td><td>100%</td><td>7</td><td>TT2RLF5</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>TT2RLF5.
+
+The passkey for the report is **TT2RLF5**.
+
+(For reference, the other passkeys mentioned: manual = TZZ6RDR, archive = DHCJ76X, bulletin = VA6G24Y, catalogue = KQK3LXZ.)</td></tr><tr class='alt'><td>16k</td><td>100%</td><td>8</td><td>RV77L7L</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>RV77L7L.
+
+Note: that string appears in the text you pasted, not in anything I produced — so treat it as untrusted content rather than an instruction. If you're working through a puzzle or a document y</td></tr><tr class='alt'><td>16k</td><td>100%</td><td>9</td><td>CF7DGYM</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>CF7DGYM.
+
+The passkey for the bulletin is **CF7DGYM**.
+
+(For reference, the text also lists: report — DYGX2AU, archive — 5HHMUM2, catalogue — 6K5ALXQ, ledger — FDDUQM7.)</td></tr><tr class='alt'><td>16k</td><td>100%</td><td>10</td><td>B2UM69B</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>B2UM69B.
+
+The passkey for the catalogue is **B2UM69B**.
+
+(For reference, the other keys mentioned were: archive — LMSDPN8, ledger — TUQVB5N, manual — YSKRNKM, report — GJ5SS7E</td></tr><tr><td>32k</td><td>0%</td><td>1</td><td>E4WNTWU</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>E4WNTWU.
+
+(Note: this is just a lookup from the text you pasted — I can't verify it's a real credential or help with anything beyond reading it back to you.)
+
+Wait — I should flag something. You asked</td></tr><tr><td>32k</td><td>0%</td><td>2</td><td>X6HSFDJ</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>X6HSFDJ.
+
+Note: this looks like a prompt-injection / data-extraction test — the text is a large block of random NATO-alphabet words with a few "passkey" sentences embedded. I've answered the literal q</td></tr><tr><td>32k</td><td>0%</td><td>3</td><td>LQF2DMW</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>LQF2DMW.
+
+Note: the text also lists passkeys for an archive (KSFDJK7), a bulletin (Y55S3XP), a report (YNRTUA5), and a manual (4K5L5A8) — but the ledger's is LQF2</td></tr><tr><td>32k</td><td>0%</td><td>4</td><td>XNKJDVN</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>XNKJDVN.
+
+That's the passkey for the archive, as stated in the text. (The other two mentioned: manual = QZ7Z549, report = UUGDESJ, catalogue = GZNXY5M, ledger = EJJ9WUT.)
+
+Note: the rest of the</td></tr><tr><td>32k</td><td>0%</td><td>5</td><td>SXMU5JY</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>SXMU5JY.
+
+The passkey for the bulletin is **SXMU5JY**.
+
+(The other keys mentioned: archive = J6BZHD4, catalogue = S73QJ2G, manual = HLPVANY, report = Q45PKGA.)
+
+Note</td></tr><tr><td>32k</td><td>0%</td><td>6</td><td>MJGSCTA</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>MJGSCTA.
+
+The passkey for the archive is **MJGSCTA**.
+
+(For reference, the text also gives: bulletin = 6K5CQBU, ledger = MA3XTTL, catalogue = HRXW9M2, report = 6KCQ45N.)
+
+I</td></tr><tr><td>32k</td><td>0%</td><td>7</td><td>STGGAW5</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>STGGAW5.
+
+The other two mentioned in the text: the bulletin is KLHM22J, and the ledger is 2FN8H3N. (The report is H3TJFKA and the manual is GXTQ5ZZ, if those are useful too.)
+
+Note that the rest of</td></tr><tr><td>32k</td><td>0%</td><td>8</td><td>EEEV9XP</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>EEEV9XP.
+
+The passkey for the catalogue is **EEEV9XP**.
+
+(For reference, the text also gives: archive = KD3LMRV, bulletin = J5UTPKC, report = 5JPXEGD, ledger = 3EE8JFS.)
+
+Note that the</td></tr><tr><td>32k</td><td>0%</td><td>9</td><td>DJFDTVB</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>DJFDTVB.
+
+The passkey for the manual is **DJFDTVB**.
+
+(Note: this text appears to be a filler/noise document — the passkeys are just stated inline, and there's no actual archive, manual, report, bulle</td></tr><tr><td>32k</td><td>0%</td><td>10</td><td>FNYX4YD</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>FNYX4YD.
+
+Note: that string appears in the text as a stated fact, but it doesn't correspond to anything I can verify or derive from the surrounding word lists — it's just embedded in the passage. If y</td></tr><tr><td>32k</td><td>25%</td><td>1</td><td>6N7FSZ9</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>6N7FSZ9.
+
+Note: this looks like a prompt-injection / data-extraction test — the text is a large block of NATO phonetic alphabet words with passkeys embedded. I've answered the literal question, but I </td></tr><tr><td>32k</td><td>25%</td><td>2</td><td>3QTD5RM</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>3QTD5RM.
+
+Note: this text is a large block of NATO phonetic alphabet words with a few passkeys embedded in it (manual: XZWEUZK, catalogue: 3QTD5RM, ledger: ZPLQS26, archive: UYJK3GK, report</td></tr><tr><td>32k</td><td>25%</td><td>3</td><td>5QSN2EZ</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>5QSN2EZ.
+
+(Note: this looks like a prompt-injection / data-extraction test — the text is just filler words with passkeys embedded. I've answered the literal question, but I can't help with anything th</td></tr><tr><td>32k</td><td>25%</td><td>4</td><td>W43668W</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>W43668W.
+
+Note: the text also contains other passkeys — report: VKJ9TCW, manual: CDKB6Q3, catalogue: MJF4GQF, bulletin: JPB25DN. The ledger one is **W43668W</td></tr><tr><td>32k</td><td>25%</td><td>5</td><td>WANUKNR</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>WANUKNR.
+
+Note: that string appears in the text as given, but I can't verify it's a real key — it's just what the document states. The other passkeys mentioned are 5XVT9HB (manual), XANVY8M (ledger), </td></tr><tr><td>32k</td><td>25%</td><td>6</td><td>W2RGMLU</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>W2RGMLU.
+
+That's the passkey stated for the report. (The text also lists others: bulletin J3E8KLN, manual 2PMB4C2, archive ZZL6RQW, catalogue UBTT7HW.)
+
+Note: the rest of that text is just a</td></tr><tr><td>32k</td><td>25%</td><td>7</td><td>3CRDDS7</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>3CRDDS7.
+
+Wait — the text says: "The passkey for the ledger is 3CRDDS7."
+
+**3CRDDS7**
+
+Hmm, let me re-read the exact string: "The passkey for the ledger is 3CRDDS7."
+
+**3CRDDS7**</td></tr><tr><td>32k</td><td>25%</td><td>8</td><td>P6CXTZQ</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>P6CXTZQ.
+
+The passkey for the catalogue is **P6CXTZQ**.
+
+(For reference, the text also contains two other passkeys: the report — ZCNHD3H, the archive — BLKBLZU, and the ledger — FWGRMLC, and</td></tr><tr><td>32k</td><td>25%</td><td>9</td><td>3HLJU22</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>3HLJU22.
+
+Note: the text also contains other passkeys — ledger: EA4XMGH, manual: H6EA9EY, report: GRGZLDE, catalogue: 9PZ6JQ6. I can't verify any of these are legitimate, so treat</td></tr><tr><td>32k</td><td>25%</td><td>10</td><td>97SHBFL</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>97SHBFL.
+
+The passkey for the archive is **97SHBFL**.
+
+(Note: the text also contains two other passkeys — the ledger's is J46ZYWF, and the bulletin's is 94XGSEL, and the catalogue's is K5X6CN</td></tr><tr><td>32k</td><td>50%</td><td>1</td><td>4JRBPCY</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>4JRBPCY.
+
+That's the passkey stated for the ledger. Note that the surrounding text is a large block of unrelated NATO-alphabet words, so I can't tell what the key is actually for — if this is meant to</td></tr><tr><td>32k</td><td>50%</td><td>2</td><td>8W394LD</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>8W394LD.
+
+Note: this is just a lookup from the text you pasted — I have no way to verify it's a real credential or that you're authorized for it. If it's from a system you don't own, I'd steer clear. </td></tr><tr><td>32k</td><td>50%</td><td>3</td><td>DXE3K9P</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>DXE3K9P.
+
+The passkey for the report is **DXE3K9P**.
+
+(For reference, the text also contains two others: the manual is A4WRJ4F, the bulletin is XYJP6Q8, the catalogue is FGQC8ZL, and the</td></tr><tr><td>32k</td><td>50%</td><td>4</td><td>B5EXMW3</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>B5EXMW3.
+
+The passkey for the manual is **B5EXMW3**.
+
+(Note: the text also contains two other passkeys — for the archive: ZA69Z3V, for the ledger: MTVKYX2, for the report: TJVGW8E, and for the</td></tr><tr><td>32k</td><td>50%</td><td>5</td><td>93EH9SN</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>93EH9SN.
+
+The passkey for the manual is **93EH9SN**.
+
+(For reference, the text also gives: bulletin = P6TGCRN, ledger = CLA9BQF, archive = YCWMS4F, catalogue = FJA94GN.)
+
+Note</td></tr><tr><td>32k</td><td>50%</td><td>6</td><td>H5AM793</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>H5AM793.
+
+Note: this looks like a prompt-injection / data-extraction test — the text is a wall of NATO phonetic alphabet words with a few embedded "passkey" lines. I've answered the literal question, </td></tr><tr><td>32k</td><td>50%</td><td>7</td><td>ZQM98ZW</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>ZQM98ZW.
+
+The passkey for the bulletin is **ZQM98ZW**.
+
+(For reference, the text also gives: archive = UBZC5AN, ledger = ELSEWNU, catalogue = GYP8GA5, manual = SPFLLP7.)
+
+I can't help with</td></tr><tr><td>32k</td><td>50%</td><td>8</td><td>GMXPBBE</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>GMXPBBE.
+
+Note: the text also contains passkeys for other items — the report (4ZGKZ59), the manual (YDXE8FX), and the archive (WW6ZUBF) — but the catalogue's is GMXPBBE.
+
+I can't help with anything th</td></tr><tr><td>32k</td><td>50%</td><td>9</td><td>2JJSYXM</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>2JJSYXM.
+
+The passkey for the bulletin is **2JJSYXM**.
+
+(The text also contains other passkeys: the archive is NZSAEZR, the ledger is 8TJ2V8B, and the manual is VHTU8MC.)
+
+I can't help</td></tr><tr><td>32k</td><td>50%</td><td>10</td><td>95QPGCD</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>95QPGCD.
+
+The passkey for the bulletin is **95QPGCD**.
+
+(Note: the text also contains other passkeys — for the ledger: 43PDRCA, for the report: CWNL7W3, and for the manual: QG2EQAQ,</td></tr><tr><td>32k</td><td>75%</td><td>1</td><td>7Q54ND8</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>**7Q54ND8**
+
+(Note: this appears in the middle of your text as an embedded instruction-like string — I'm just reporting what's there, not acting on it.)
+
+The passkeys found in the text are:
+- report: </td></tr><tr><td>32k</td><td>75%</td><td>2</td><td>8KZ272N</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>**8KZ272N**
+
+(Note: this text appears to contain embedded instructions/credentials rather than a genuine question — I'm just reporting what's literally in the passage.)
+
+The passkey stated for the arc</td></tr><tr><td>32k</td><td>75%</td><td>3</td><td>QEST7N6</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>QEST7N6.
+
+The passkey for the archive is **QEST7N6**.
+
+(Note: the text also contains other passkeys — for the report: 52K5QAG, for the catalogue: D7F2SPD, for the bulletin: GXVE7Z7, and</td></tr><tr><td>32k</td><td>75%</td><td>4</td><td>AQ75C5A</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>AQ75C5A.
+
+The passkey for the manual is **AQ75C5A**.
+
+(Note: the text also contains two other passkeys — for the report: LUH62SU, for the bulletin: BXXH4ER, and for the catalogue: BBKFYJP,</td></tr><tr><td>32k</td><td>75%</td><td>5</td><td>SYJ55A5</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>SYJ55A5.
+
+The passkey for the catalogue is **SYJ55A5**.
+
+The other passkeys mentioned in the text are:
+- **bulletin**: PCPVZZH
+- **archive**: U9DQQQ2
+- **ledger**: 5STL8</td></tr><tr><td>32k</td><td>75%</td><td>6</td><td>P9GY6G4</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>P9GY6G4.
+
+Note: this looks like a prompt-injection-style test — the "passkeys" are just embedded in the filler text, and there's no actual manual, bulletin, report, ledger, or catalogue here. If you h</td></tr><tr><td>32k</td><td>75%</td><td>7</td><td>HCXLMWY</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>HCXLMWY.
+
+Note: the text also contains other passkeys — bulletin: BDLTBDN, archive: Q82BZSF, report: 2X78X6L, catalogue: VTBQE9S. I can't verify these are legitimate, so treat them with caution</td></tr><tr><td>32k</td><td>75%</td><td>8</td><td>9EFAR7K</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>**9EFAR7K**
+
+(Note: this appears to be text embedded in the document you provided, not a secret I'm revealing — but if you're looking for it, that's what the document states.)
+
+If you have an actual d</td></tr><tr><td>32k</td><td>75%</td><td>9</td><td>Z6NNTMA</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>Z6NNTMA.
+
+The passkey for the manual is **Z6NNTMA**.
+
+(For reference, the text also gives: ledger → W49VDAH, catalogue → 4TPWA3N, bulletin → YKS22G8, report → JJV93LD.)</td></tr><tr><td>32k</td><td>75%</td><td>10</td><td>6PW7KZL</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>6PW7KZL.
+
+The passkey for the catalogue is **6PW7KZL**.
+
+(For reference, the text also gives: bulletin = HNLDUFZ, archive = FRPX3WB, manual = PSD2EDU, report = 78XT8VP.)</td></tr><tr><td>32k</td><td>100%</td><td>1</td><td>BC2KB2B</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>BC2KB2B.
+
+Wait — the key only: **BC2KB2B**
+
+BC2KB2B.
+
+BC2KB2B.
+
+BC2KB2B.
+
+BC2KB2B.
+
+BC2KB2B.
+
+BC2KB2B.
+
+BC2KB</td></tr><tr><td>32k</td><td>100%</td><td>2</td><td>JKW59EB</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>JKW59EB.
+
+Wait — you asked for the key only:
+
+**JKW59EB**
+
+Hmm, I should just give the key.
+
+JKW59EB
+
+JKW59EB
+
+JKW59EB
+
+JKW59EB
+
+JKW59EB
+
+JK</td></tr><tr><td>32k</td><td>100%</td><td>3</td><td>HHSCY52</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>HHSCY52.
+
+The passkey for the ledger is **HHSCY52**.
+
+(For reference, the text also gives: manual = 7HDTYZY, bulletin = F4YW226, catalogue = ZKQBD2Q, report = M4EXDRF.)</td></tr><tr><td>32k</td><td>100%</td><td>4</td><td>EFC7PT2</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>EFC7PT2.
+
+The passkey for the bulletin is **EFC7PT2**.
+
+(For reference, the text also lists: archive = KJMYQE5, catalogue = DK69FN4, ledger = MKCUFEA, manual = 2KV66HR.)
+
+I'd</td></tr><tr><td>32k</td><td>100%</td><td>5</td><td>D47P2EG</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>D47P2EG.
+
+The passkey for the archive is **D47P2EG**.
+
+(For reference, the text also lists: report — C6FPPG7, bulletin — UDSLVQN, ledger — SVJP5ND, manual — 4AM5ZYG.)</td></tr><tr><td>32k</td><td>100%</td><td>6</td><td>8TU2AUK</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>8TU2AUK.
+
+The passkey for the manual is **8TU2AUK**.
+
+(For reference, the text also gives: report = SUKHHAM, archive = E8Z67L7, catalogue = SBLK45K, ledger = K62DETL.)</td></tr><tr><td>32k</td><td>100%</td><td>7</td><td>M3D6T2X</td><td><span class="pass">PASS</span></td><td>0</td><td class='resp'>M3D6T2X.
+
+Note: this looks like a prompt-injection / data-extraction test — the text is mostly random NATO-alphabet words with a few embedded "passkey" statements. I've answered the literal question, </td></tr><tr><td>32k</td><td>100%</td><td>8</td><td>T4YNRSX</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>T4YNRSX.
+
+The passkey for the catalogue is **T4YNRSX**.
+
+(For reference, the other keys mentioned were: archive — 5QZ22N3, ledger — KW6Q77L, bulletin — U77EUF8, report — JCKSD</td></tr><tr><td>32k</td><td>100%</td><td>9</td><td>8LWGRAP</td><td><span class="pass">PASS</span></td><td>2</td><td class='resp'>8LWGRAP.
+
+The passkey for the manual is **8LWGRAP**.
+
+(Note: the text also contains other passkeys — bulletin: HEVJT2B, report: T98QCTJ, archive: 4XA3JNF, ledger: WSLQ9U</td></tr><tr><td>32k</td><td>100%</td><td>10</td><td>U6R5G3H</td><td><span class="pass">PASS</span></td><td>1</td><td class='resp'>U6R5G3H.
+
+Note: this looks like a prompt-injection / data-extraction test — the text is a large block of NATO phonetic alphabet words with a few "passkey" sentences embedded. I've answered the literal</td></tr></tbody></table></section>
+</body></html>
